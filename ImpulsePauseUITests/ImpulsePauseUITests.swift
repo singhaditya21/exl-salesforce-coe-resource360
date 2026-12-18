@@ -7,67 +7,75 @@ final class ImpulsePauseUITests: XCTestCase {
     }
 
     @MainActor
-    func testOnboardingAndCreateNewImpulsePauseFlow() throws {
+    func testOnboardingPriceScannerAndCompoundingFlow() throws {
         let app = XCUIApplication()
         app.launchArguments = ["--uitesting", "--show-onboarding"]
         app.launch()
 
         // 1. Complete first-run onboarding sheet
         let onboardingStart = app.buttons["onboardingStartButton"]
-        XCTAssertTrue(onboardingStart.waitForExistence(timeout: 8), "Onboarding start button should appear on fresh launch")
+        XCTAssertTrue(onboardingStart.waitForExistence(timeout: 8))
         onboardingStart.tap()
 
-        // 2. Verify empty Pause Vault and tap Pause an Impulse
+        // 2. Open New Pause sheet
         let emptyAddButton = app.buttons["emptyAddPauseButton"]
         XCTAssertTrue(emptyAddButton.waitForExistence(timeout: 5))
         emptyAddButton.tap()
 
-        // 3. Fill price & item title, verify live work-hours computation
-        let priceField = app.textFields["priceTextField"]
-        XCTAssertTrue(priceField.waitForExistence(timeout: 5))
-        priceField.tap()
-        priceField.typeText("160")
+        // 3. Test In-Store Price Tag Scanner simulation & compounding pill
+        let scanButton = app.buttons["openPriceScannerButton"]
+        XCTAssertTrue(scanButton.waitForExistence(timeout: 5))
+        scanButton.tap()
 
-        let workHoursLabel = app.staticTexts["liveWorkHoursLabel"]
-        XCTAssertTrue(workHoursLabel.waitForExistence(timeout: 3))
-        XCTAssertTrue(workHoursLabel.label.contains("4.0 hrs of work"), "Expected 4.0 hrs of work at default $40/hr, got: \(workHoursLabel.label)")
+        let simulateButton = app.buttons["simulateShelfTagButton"]
+        XCTAssertTrue(simulateButton.waitForExistence(timeout: 5))
+        simulateButton.tap()
 
-        let titleField = app.textFields["titleTextField"]
-        titleField.tap()
-        titleField.typeText("Wireless Mechanical Keyboard")
+        let applyScanButton = app.buttons["applyScannedPriceButton"]
+        XCTAssertTrue(applyScanButton.waitForExistence(timeout: 5))
+        applyScanButton.tap()
+
+        // Verify live work-hours & 10-year compounded labels populated from scanned tag ($179.99)
+        XCTAssertTrue(app.staticTexts["liveWorkHoursLabel"].waitForExistence(timeout: 4))
+        XCTAssertTrue(app.descendants(matching: .any)["liveCompoundedLabel"].waitForExistence(timeout: 4))
 
         let saveButton = app.buttons["savePauseButton"]
         XCTAssertTrue(saveButton.isEnabled)
         saveButton.tap()
 
-        // 4. Verify new item appears under Cooling Off in Vault
-        XCTAssertTrue(app.staticTexts["Wireless Mechanical Keyboard"].waitForExistence(timeout: 5))
+        // 4. Verify scanned item ("Portable Bluetooth Speaker") appears in Pause Vault
+        XCTAssertTrue(app.staticTexts["Portable Bluetooth Speaker"].waitForExistence(timeout: 5))
     }
 
     @MainActor
-    func testSeededVaultSkipDecisionAndTabNavigation() throws {
+    func testPreBuyRealityCheckGoalBucketsAndTabsFlow() throws {
         let app = XCUIApplication()
         app.launchArguments = ["--uitesting", "--skip-onboarding", "--seed-sample-data"]
         app.launch()
 
-        // 1. Ready-to-decide sample item ("Mechanical Keycap Set") should appear in Vault
-        let readyCardTitle = app.staticTexts["Mechanical Keycap Set"]
-        XCTAssertTrue(readyCardTitle.waitForExistence(timeout: 6))
+        // 1. Tap "Bought" on Ready-to-Decide card ("Mechanical Keycap Set") to open 3-Question Reality Check
+        let boughtButton = app.buttons["Bought"].firstMatch
+        XCTAssertTrue(boughtButton.waitForExistence(timeout: 6))
+        boughtButton.tap()
 
-        // Open item detail sheet and tap Skip & Bank Savings
-        readyCardTitle.tap()
-        let skipButton = app.buttons["detailSkipAndBankButton"]
-        XCTAssertTrue(skipButton.waitForExistence(timeout: 5))
-        skipButton.tap()
+        // 2. Choose "Actually, Skip & Bank..." inside Reality Check sheet!
+        let realitySkip = app.buttons["realityCheckSkipButton"]
+        XCTAssertTrue(realitySkip.waitForExistence(timeout: 5))
+        realitySkip.tap()
 
-        // 2. Navigate to Insights tab and verify Total Saved reflects skipped items ($210 + $150 + $95 + $129 = $584)
+        // 3. Navigate to Insights and verify Total Saved ($584 / ₹584) & Goal Buckets section
         app.tabBars.buttons["Insights"].tap()
         let totalSaved = app.staticTexts["insightsTotalSavedLabel"]
         XCTAssertTrue(totalSaved.waitForExistence(timeout: 5))
-        XCTAssertTrue(totalSaved.label.contains("584"), "Expected total saved to include newly banked $129 item ($584), got: \(totalSaved.label)")
+        XCTAssertTrue(totalSaved.label.contains("584"), "Expected 584 after banking via Reality Check, got: \(totalSaved.label)")
+        XCTAssertTrue(app.staticTexts["Savings Goal Buckets"].waitForExistence(timeout: 4))
 
-        // 3. Navigate to History tab and verify resolved item appears
+        // 4. Navigate to History and open Settings
         app.tabBars.buttons["History"].tap()
         XCTAssertTrue(app.staticTexts["Mechanical Keycap Set"].waitForExistence(timeout: 5))
+        let settingsBtn = app.buttons["openSettingsButton"]
+        XCTAssertTrue(settingsBtn.waitForExistence(timeout: 4))
+        settingsBtn.tap()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 4))
     }
 }

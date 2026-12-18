@@ -18,8 +18,10 @@ struct NewPauseSheet: View {
     @State private var didManuallySelectDuration: Bool = false
     @State private var showCustomDurationStepper: Bool = false
     @State private var notes: String = ""
+    @State private var sourceURLString: String = ""
     @State private var selectedPhotoItem: PhotosPickerItem?
     @State private var compressedPhotoData: Data?
+    @State private var showingPriceScanner: Bool = false
     @State private var didHydrateEditingState: Bool = false
     @FocusState private var focusedField: Field?
 
@@ -27,6 +29,7 @@ struct NewPauseSheet: View {
         case price
         case title
         case notes
+        case url
     }
 
     private var isEditing: Bool {
@@ -56,7 +59,7 @@ struct NewPauseSheet: View {
             Form {
                 Section {
                     VStack(alignment: .leading, spacing: 10) {
-                        HStack(alignment: .firstTextBaseline) {
+                        HStack(alignment: .center) {
                             Text(currencySymbol(for: preferences.currencyCode))
                                 .font(.title.bold())
                                 .foregroundStyle(.secondary)
@@ -66,20 +69,51 @@ struct NewPauseSheet: View {
                                 .font(.system(size: 34, weight: .bold, design: .rounded).monospacedDigit())
                                 .focused($focusedField, equals: .price)
                                 .accessibilityIdentifier("priceTextField")
+
+                            Spacer()
+
+                            Button {
+                                showingPriceScanner = true
+                            } label: {
+                                Label("Scan Tag", systemImage: "camera.viewfinder")
+                                    .font(.caption.weight(.semibold))
+                            }
+                            .buttonStyle(.bordered)
+                            .tint(.teal)
+                            .accessibilityIdentifier("openPriceScannerButton")
                         }
 
-                        HStack(spacing: 6) {
-                            Image(systemName: "briefcase.fill")
-                                .font(.caption)
-                                .foregroundStyle(.teal)
-                            Text(parsedPrice > 0 ? "Costs \(preferences.formattedWorkHours(for: parsedPrice))" : "Enter a price to see work-hours cost")
-                                .font(.footnote.weight(.medium))
-                                .foregroundStyle(parsedPrice > 0 ? .primary : .secondary)
-                                .accessibilityIdentifier("liveWorkHoursLabel")
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) {
+                                HStack(spacing: 5) {
+                                    Image(systemName: "briefcase.fill")
+                                        .font(.caption2)
+                                        .foregroundStyle(.teal)
+                                    Text(parsedPrice > 0 ? "Costs \(preferences.formattedWorkHours(for: parsedPrice))" : "Enter a price to see work-hours cost")
+                                        .font(.caption.weight(.medium))
+                                        .foregroundStyle(parsedPrice > 0 ? .primary : .secondary)
+                                        .accessibilityIdentifier("liveWorkHoursLabel")
+                                }
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 6)
+                                .background(Color.teal.opacity(0.12), in: Capsule())
+
+                                if parsedPrice > 0 {
+                                    let futureVal = preferences.compoundedFutureValue(for: parsedPrice)
+                                    HStack(spacing: 5) {
+                                        Image(systemName: "chart.line.uptrend.xyaxis")
+                                            .font(.caption2)
+                                            .foregroundStyle(.indigo)
+                                        Text("\(preferences.compoundingYears)yr @ \(Int(preferences.annualReturnRatePercent))%: \(PauseFormatters.currency(futureVal, currencyCode: preferences.currencyCode))")
+                                            .font(.caption.weight(.medium).monospacedDigit())
+                                    }
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 6)
+                                    .background(Color.indigo.opacity(0.12), in: Capsule())
+                                    .accessibilityIdentifier("liveCompoundedLabel")
+                                }
+                            }
                         }
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(Color.teal.opacity(0.12), in: Capsule())
                     }
                     .padding(.vertical, 4)
 
@@ -88,7 +122,7 @@ struct NewPauseSheet: View {
                         .focused($focusedField, equals: .title)
                         .accessibilityIdentifier("titleTextField")
                 } header: {
-                    Text("Item & Labor Cost")
+                    Text("Item, Labor & Opportunity Cost")
                 }
 
                 if editingItem == nil || editingItem?.status == .cooling {
@@ -229,7 +263,13 @@ struct NewPauseSheet: View {
                         }
                     }
 
-                    TextField("Quick note (why I want it, store link, or alternative)...", text: $notes, axis: .vertical)
+                    TextField("Store or product URL (optional)", text: $sourceURLString)
+                        .keyboardType(.URL)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .focused($focusedField, equals: .url)
+
+                    TextField("Quick note (why I want it, or what I already own)...", text: $notes, axis: .vertical)
                         .lineLimit(2...4)
                         .focused($focusedField, equals: .notes)
                         .accessibilityIdentifier("notesTextField")
@@ -250,6 +290,15 @@ struct NewPauseSheet: View {
                     .accessibilityIdentifier("savePauseButton")
                 }
             }
+            .sheet(isPresented: $showingPriceScanner) {
+                PriceScannerSheet(preferences: preferences) { scannedPrice, suggestedTitle in
+                    let doubleVal = NSDecimalNumber(decimal: scannedPrice).doubleValue
+                    priceText = doubleVal == doubleVal.rounded() ? String(Int(doubleVal)) : String(format: "%.2f", doubleVal)
+                    if title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, let suggestedTitle {
+                        title = suggestedTitle
+                    }
+                }
+            }
             .onAppear {
                 guard !didHydrateEditingState else { return }
                 didHydrateEditingState = true
@@ -262,6 +311,7 @@ struct NewPauseSheet: View {
                     durationHours = editingItem.activeCooldownWindowHours
                     didManuallySelectDuration = true
                     notes = editingItem.notes
+                    sourceURLString = editingItem.sourceURLString ?? ""
                     compressedPhotoData = editingItem.photoData
                 } else {
                     durationHours = preferences.defaultDurationHours
@@ -294,6 +344,7 @@ struct NewPauseSheet: View {
     }
 
     private func saveItem() {
+        let cleanedURL = sourceURLString.trimmingCharacters(in: .whitespacesAndNewlines)
         let targetItem: ImpulseItem
         if let editingItem {
             editingItem.updateDetails(
@@ -303,6 +354,7 @@ struct NewPauseSheet: View {
                 trigger: selectedTrigger,
                 durationHours: editingItem.status == .cooling ? durationHours : nil,
                 notes: notes,
+                sourceURLString: cleanedURL,
                 photoData: compressedPhotoData
             )
             targetItem = editingItem
@@ -315,6 +367,7 @@ struct NewPauseSheet: View {
                 createdAt: .now,
                 durationHours: durationHours,
                 notes: notes,
+                sourceURLString: cleanedURL.isEmpty ? nil : cleanedURL,
                 photoData: compressedPhotoData
             )
             modelContext.insert(created)

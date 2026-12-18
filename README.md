@@ -1,28 +1,31 @@
 # Impulse Pause
 
-**Impulse Pause** is a 100% offline, zero-dependency iPhone application built with **SwiftUI**, **SwiftData**, **SwiftCharts**, and **WidgetKit**. Instead of tracking money after you spend it, Impulse Pause inserts an intentional cooling-off window between an impulse urge and checkout—translating every price into hours of your own work and turning skipped urges into visible, compounding savings.
+**Impulse Pause** (`v1.1.0`) is a 100% offline, zero-dependency iPhone application built with **SwiftUI**, **SwiftData**, **SwiftCharts**, **WidgetKit**, **AppIntents**, **VisionKit**, **LocalAuthentication**, and a native **iOS Share Sheet Extension**. Instead of tracking money after you spend it, Impulse Pause inserts an intentional cooling-off window between an impulse urge and checkout—translating every price into hours of your own work and 10-year compounded growth, while turning skipped urges into visible savings across your goals.
 
-## Features
+## Key Capabilities
 
-- **100% On-Device & Private:** Zero accounts, servers, analytics SDKs, or third-party data feeds. All data stays locally in `SwiftData`, `UserDefaults`, and an App Group snapshot for widgets.
-- **Work-Hours Reality Check:** Converts any price into hours of labor in real time (with a built-in monthly take-home pay calculator).
-- **Smart Cooldown Tiers & Custom Durations:** Automatically suggests `24h` (`< 50`), `72h` (`50–200`), `7d` (`200–500`), or `30d` (`> 500`), plus custom hour/day overrides and `+48h` / `+7d` snoozes.
-- **Savings Destination Goal & Skip Streaks:** Track consecutive skipped impulses and watch banked restraint fund a personal goal (*e.g., Freedom Buffer*).
-- **Restraint Insights (`SwiftCharts`):** 6-month Saved vs. Bought bar chart alongside skip-rate breakdowns by emotional/situational trigger (*Sale / FOMO*, *Late Night*, *Boredom*, *Stress Relief*, *Social / Ad*, *Practical Upgrade*) and category.
-- **Home Screen & Lock Screen Widgets (`WidgetKit`):** Small, Medium, Circular, and Rectangular widgets showing total savings, goal progress, and live countdown timers with deep links (`impulsepause://vault`, `impulsepause://new`).
-- **Full Offline Data Portability:** Export and idempotently restore complete `.json` backups via `ShareLink` and `.fileImporter`, plus local unlock reminders via `UNUserNotificationCenter`.
+- **100% On-Device & Private:** Zero accounts, servers, analytics SDKs, or third-party data feeds. All data stays locally in `SwiftData`, `UserDefaults`, and an on-device App Group (`group.com.adityasingh.ImpulsePause`).
+- **Work-Hours & 10-Year Compounding Reality Check:** Instantly see both hours of labor and 10-year compounded investment value (`P × (1 + r)^n`) as you type or scan any price.
+- **In-Store Price Tag Scanner (`VisionKit` Live Text):** Point your camera at a physical store shelf tag for real-time offline OCR price extraction and labor-cost overlay.
+- **iOS Share Sheet Extension (`ImpulsePauseShareExtension`):** Share products directly from Safari or any shopping app into your Pause Vault in one tap.
+- **3-Question Pre-Buy Reality Check & Monthly Spend Guardrail:** Gentle pre-purchase check-in questions plus an optional monthly discretionary spending gauge.
+- **30-Day "Worth It or Regret It?" Check-In:** Automatic 30-day local follow-up reminders on items you do buy, building a personal **Post-Purchase Worth-It Score** in Insights.
+- **Multi-Goal Savings Buckets & Skip Streaks:** Waterfall skipped urges across custom priority goal buckets (*Freedom Buffer*, *Trip Fund*, *Dream Upgrade*) and track consecutive skip streaks.
+- **Interactive Widgets & Siri Shortcuts (`WidgetKit` + `AppIntents`):** Tap **Skip & Save** or **+48h** directly on the Home Screen widget, or use Siri / Action Button (*"Pause an impulse in Impulse Pause"*, *"Check my savings in Impulse Pause"*).
+- **Face ID / Passcode Vault Lock & iCloud Drive Backup:** Optional `LocalAuthentication` biometric lock plus one-tap export/restore to iCloud Drive or local Files.
 
 ## Project Structure
 
-- `ImpulsePause/` — Main SwiftUI app (`App`, `Models`, `Services`, `Views`, `Assets.xcassets`)
-- `ImpulsePauseWidget/` — `WidgetKit` Home Screen & Lock Screen extension
-- `ImpulsePauseTests/` — Domain, persistence, backup-restore, and widget-sync unit tests
+- `ImpulsePause/` — Main SwiftUI app (`App`, `Models`, `Services`, `Views`, `Assets.xcassets`, `PrivacyInfo.xcprivacy`)
+- `ImpulsePauseWidget/` — Interactive `WidgetKit` Home Screen & Lock Screen extension
+- `ImpulsePauseShare/` — Native iOS Share Sheet extension (`ImpulsePauseShareExtension`)
+- `ImpulsePauseTests/` — Domain, OCR parser, compounding, multi-goal, backup v2, and shared-inbox unit tests
 - `ImpulsePauseUITests/` — End-to-end `XCUITest` UI automation suite
-- `Config/` — App Group entitlements, URL scheme & Export Compliance `Info.plist`, Widget extension `Info.plist`, and `ExportOptions-AppStore.plist`
+- `Config/` — App Group entitlements, `Info.plist` files, and App Store Connect `ExportOptions`
 - `docs/app-store-screenshots/` — Opaque `1206×2622` App Store Connect iPhone screenshots
 - [PRIVACY_POLICY.md](PRIVACY_POLICY.md), [SUPPORT.md](SUPPORT.md), and [APP_STORE_SUBMISSION.md](APP_STORE_SUBMISSION.md) — Public App Store Connect policy/support pages and submission metadata kit
 
-## Build & Run
+## Build & Test
 
 Open `ImpulsePause.xcodeproj` in Xcode (Xcode 16+ / Swift 6, iOS 17.0+) and press **⌘R**, or run the full unit + UI test suite from Terminal:
 

@@ -22,6 +22,12 @@ struct ImpulsePauseApp: App {
             defaults.removeObject(forKey: PausePreferences.StorageKey.hideAmountsOnLaunch)
             defaults.removeObject(forKey: PausePreferences.StorageKey.savingsGoalTitle)
             defaults.removeObject(forKey: PausePreferences.StorageKey.savingsGoalAmount)
+            defaults.removeObject(forKey: PausePreferences.StorageKey.annualReturnRatePercent)
+            defaults.removeObject(forKey: PausePreferences.StorageKey.compoundingYears)
+            defaults.removeObject(forKey: PausePreferences.StorageKey.monthlyDiscretionaryCap)
+            defaults.removeObject(forKey: PausePreferences.StorageKey.requirePreBuyRealityCheck)
+            defaults.removeObject(forKey: PausePreferences.StorageKey.requireBiometricLock)
+            defaults.removeObject(forKey: PausePreferences.StorageKey.goalBucketsJSON)
         }
 
         if shouldSkipOnboarding {

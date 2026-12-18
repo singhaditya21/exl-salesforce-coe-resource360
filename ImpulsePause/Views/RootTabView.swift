@@ -2,6 +2,8 @@ import SwiftData
 import SwiftUI
 
 struct RootTabView: View {
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.scenePhase) private var scenePhase
     @Query(sort: \ImpulseItem.createdAt, order: .reverse) private var items: [ImpulseItem]
 
     @AppStorage(PausePreferences.StorageKey.hourlyRate) private var hourlyRate: Double = 40.0
@@ -12,6 +14,12 @@ struct RootTabView: View {
     @AppStorage(PausePreferences.StorageKey.hideAmountsOnLaunch) private var hideAmountsOnLaunch: Bool = false
     @AppStorage(PausePreferences.StorageKey.savingsGoalTitle) private var savingsGoalTitle: String = "Freedom Buffer"
     @AppStorage(PausePreferences.StorageKey.savingsGoalAmount) private var savingsGoalAmount: Double = 1000.0
+    @AppStorage(PausePreferences.StorageKey.annualReturnRatePercent) private var annualReturnRatePercent: Double = 8.0
+    @AppStorage(PausePreferences.StorageKey.compoundingYears) private var compoundingYears: Int = 10
+    @AppStorage(PausePreferences.StorageKey.monthlyDiscretionaryCap) private var monthlyDiscretionaryCap: Double = 400.0
+    @AppStorage(PausePreferences.StorageKey.requirePreBuyRealityCheck) private var requirePreBuyRealityCheck: Bool = true
+    @AppStorage(PausePreferences.StorageKey.requireBiometricLock) private var requireBiometricLock: Bool = false
+    @AppStorage(PausePreferences.StorageKey.goalBucketsJSON) private var goalBucketsJSON: String = ""
     @AppStorage(PausePreferences.StorageKey.hasCompletedOnboarding) private var hasCompletedOnboarding: Bool = false
 
     @State private var selectedTab: Int = 0
@@ -21,7 +29,11 @@ struct RootTabView: View {
     @State private var deepLinkNewPauseTrigger: Bool = false
 
     private var preferences: PausePreferences {
-        PausePreferences(
+        let buckets = goalBucketsJSON.isEmpty
+            ? GoalBucket.defaultBuckets
+            : PausePreferences.decodeBuckets(goalBucketsJSON, fallbackTitle: savingsGoalTitle, fallbackAmount: savingsGoalAmount)
+
+        return PausePreferences(
             hourlyRate: max(1.0, hourlyRate),
             currencyCode: currencyCode,
             defaultDurationHours: max(1, defaultDurationHours),
@@ -29,7 +41,13 @@ struct RootTabView: View {
             notificationsEnabled: notificationsEnabled,
             hideAmountsOnLaunch: hideAmountsOnLaunch,
             savingsGoalTitle: savingsGoalTitle.isEmpty ? "Freedom Buffer" : savingsGoalTitle,
-            savingsGoalAmount: max(0.0, savingsGoalAmount)
+            savingsGoalAmount: max(0.0, savingsGoalAmount),
+            annualReturnRatePercent: min(25.0, max(1.0, annualReturnRatePercent)),
+            compoundingYears: min(40, max(1, compoundingYears)),
+            monthlyDiscretionaryCap: max(0.0, monthlyDiscretionaryCap),
+            requirePreBuyRealityCheck: requirePreBuyRealityCheck,
+            requireBiometricLock: requireBiometricLock,
+            goalBuckets: buckets
         )
     }
 
@@ -39,40 +57,45 @@ struct RootTabView: View {
     }
 
     private var syncSignature: String {
-        let itemPart = items.map { "\($0.id.uuidString):\($0.statusRaw):\($0.priceCents):\($0.targetUnlockAt.timeIntervalSince1970)" }.joined(separator: "|")
-        return "\(itemPart)#\(currencyCode)#\(hourlyRate)#\(savingsGoalTitle)#\(savingsGoalAmount)"
+        let itemPart = items.map { "\($0.id.uuidString):\($0.statusRaw):\($0.priceCents):\($0.targetUnlockAt.timeIntervalSince1970):\($0.purchaseReflectionRaw ?? "")" }.joined(separator: "|")
+        return "\(itemPart)#\(currencyCode)#\(hourlyRate)#\(savingsGoalTitle)#\(savingsGoalAmount)#\(goalBucketsJSON)"
     }
 
     var body: some View {
-        TabView(selection: $selectedTab) {
-            VaultView(
-                preferences: preferences,
-                isRedacted: $isAmountsRedacted,
-                externalNewPauseTrigger: $deepLinkNewPauseTrigger
-            )
-            .tabItem {
-                Label("Vault", systemImage: "hourglass")
-            }
-            .tag(0)
-            .badge(readyCount)
+        AppLockGateView(isLockEnabled: requireBiometricLock) {
+            TabView(selection: $selectedTab) {
+                VaultView(
+                    preferences: preferences,
+                    isRedacted: $isAmountsRedacted,
+                    externalNewPauseTrigger: $deepLinkNewPauseTrigger
+                )
+                .tabItem {
+                    Label("Vault", systemImage: "hourglass")
+                }
+                .tag(0)
+                .badge(readyCount)
 
-            InsightsView(
-                preferences: preferences,
-                isRedacted: $isAmountsRedacted
-            )
-            .tabItem {
-                Label("Insights", systemImage: "chart.bar.xaxis")
-            }
-            .tag(1)
+                InsightsView(
+                    preferences: preferences,
+                    isRedacted: $isAmountsRedacted
+                )
+                .tabItem {
+                    Label("Insights", systemImage: "chart.bar.xaxis")
+                }
+                .tag(1)
 
-            HistoryView(
-                preferences: preferences,
-                isRedacted: $isAmountsRedacted
-            )
-            .tabItem {
-                Label("History", systemImage: "clock.arrow.circlepath")
+                HistoryView(
+                    preferences: preferences,
+                    isRedacted: $isAmountsRedacted
+                )
+                .tabItem {
+                    Label("History", systemImage: "clock.arrow.circlepath")
+                }
+                .tag(2)
             }
-            .tag(2)
+            .sheet(isPresented: $showingOnboarding) {
+                OnboardingSheet()
+            }
         }
         .onAppear {
             if !didApplyLaunchRedaction {
@@ -97,13 +120,27 @@ struct RootTabView: View {
                     showingOnboarding = true
                 }
             }
+            Task {
+                await SharedInboxStore.drainIntoSwiftData(context: modelContext, preferences: preferences)
+            }
             WidgetSnapshotStore.sync(items: items, preferences: preferences)
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active {
+                Task {
+                    await SharedInboxStore.drainIntoSwiftData(context: modelContext, preferences: preferences)
+                }
+            }
         }
         .onChange(of: hasCompletedOnboarding) { _, completed in
             showingOnboarding = !completed
         }
         .onChange(of: syncSignature) { _, _ in
             WidgetSnapshotStore.sync(items: items, preferences: preferences)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .openNewPauseFromShortcut)) { _ in
+            selectedTab = 0
+            deepLinkNewPauseTrigger = true
         }
         .onOpenURL { url in
             guard url.scheme == "impulsepause" else { return }
@@ -118,9 +155,6 @@ struct RootTabView: View {
             default:
                 selectedTab = 0
             }
-        }
-        .sheet(isPresented: $showingOnboarding) {
-            OnboardingSheet()
         }
     }
 }

@@ -16,10 +16,20 @@ struct SettingsSheet: View {
     @AppStorage(PausePreferences.StorageKey.hideAmountsOnLaunch) private var hideAmountsOnLaunch: Bool = false
     @AppStorage(PausePreferences.StorageKey.savingsGoalTitle) private var savingsGoalTitle: String = "Freedom Buffer"
     @AppStorage(PausePreferences.StorageKey.savingsGoalAmount) private var savingsGoalAmount: Double = 1000.0
+    @AppStorage(PausePreferences.StorageKey.annualReturnRatePercent) private var annualReturnRatePercent: Double = 8.0
+    @AppStorage(PausePreferences.StorageKey.compoundingYears) private var compoundingYears: Int = 10
+    @AppStorage(PausePreferences.StorageKey.monthlyDiscretionaryCap) private var monthlyDiscretionaryCap: Double = 400.0
+    @AppStorage(PausePreferences.StorageKey.requirePreBuyRealityCheck) private var requirePreBuyRealityCheck: Bool = true
+    @AppStorage(PausePreferences.StorageKey.requireBiometricLock) private var requireBiometricLock: Bool = false
+    @AppStorage(PausePreferences.StorageKey.goalBucketsJSON) private var goalBucketsJSON: String = ""
     @AppStorage(PausePreferences.StorageKey.hasCompletedOnboarding) private var hasCompletedOnboarding: Bool = true
 
     @State private var monthlyPayHelperText: String = ""
     @State private var showMonthlyCalculator: Bool = false
+    @State private var buckets: [GoalBucket] = []
+    @State private var newBucketTitle: String = ""
+    @State private var newBucketTargetText: String = ""
+    @State private var showingExporter = false
     @State private var showingImporter = false
     @State private var importResultMessage: String?
     @State private var showingImportAlert = false
@@ -33,8 +43,14 @@ struct SettingsSheet: View {
             useSmartTiers: useSmartTiers,
             notificationsEnabled: notificationsEnabled,
             hideAmountsOnLaunch: hideAmountsOnLaunch,
-            savingsGoalTitle: savingsGoalTitle,
-            savingsGoalAmount: max(0.0, savingsGoalAmount)
+            savingsGoalTitle: buckets.first?.title ?? savingsGoalTitle,
+            savingsGoalAmount: buckets.first?.targetAmount ?? max(0.0, savingsGoalAmount),
+            annualReturnRatePercent: annualReturnRatePercent,
+            compoundingYears: compoundingYears,
+            monthlyDiscretionaryCap: max(0.0, monthlyDiscretionaryCap),
+            requirePreBuyRealityCheck: requirePreBuyRealityCheck,
+            requireBiometricLock: requireBiometricLock,
+            goalBuckets: buckets.isEmpty ? GoalBucket.defaultBuckets : buckets
         )
     }
 
@@ -83,26 +99,63 @@ struct SettingsSheet: View {
                 }
 
                 Section {
-                    HStack {
-                        Text("Goal Name")
-                        Spacer()
-                        TextField("Freedom Buffer", text: $savingsGoalTitle)
-                            .multilineTextAlignment(.trailing)
+                    ForEach(buckets) { bucket in
+                        HStack {
+                            Image(systemName: bucket.symbolName)
+                                .foregroundStyle(.teal)
+                            Text(bucket.title)
+                                .font(.subheadline.weight(.medium))
+                            Spacer()
+                            Text(PauseFormatters.currency(Decimal(bucket.targetAmount), currencyCode: currencyCode))
+                                .font(.subheadline.monospacedDigit())
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .onDelete { offsets in
+                        buckets.remove(atOffsets: offsets)
+                        persistBuckets()
                     }
 
+                    HStack(spacing: 8) {
+                        TextField("New goal bucket", text: $newBucketTitle)
+                            .font(.subheadline)
+                        TextField("Target", text: $newBucketTargetText)
+                            .keyboardType(.decimalPad)
+                            .multilineTextAlignment(.trailing)
+                            .font(.subheadline.monospacedDigit())
+                            .frame(width: 76)
+                        Button("Add") {
+                            addBucket()
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(.teal)
+                        .font(.caption.weight(.semibold))
+                        .disabled(newBucketTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || (Double(newBucketTargetText) ?? 0) <= 0)
+                    }
+                } header: {
+                    Text("Savings Goal Buckets")
+                } footer: {
+                    Text("Skipped urges fund your goal buckets in priority order.")
+                }
+
+                Section {
                     HStack {
-                        Text("Target Amount")
+                        Text("Monthly Discretionary Cap")
                         Spacer()
-                        TextField("1000", value: $savingsGoalAmount, format: .number)
+                        TextField("400", value: $monthlyDiscretionaryCap, format: .number)
                             .keyboardType(.decimalPad)
                             .multilineTextAlignment(.trailing)
                             .font(.body.monospacedDigit().weight(.semibold))
-                            .frame(width: 100)
+                            .frame(width: 90)
                     }
+
+                    Stepper("Compounding Horizon: \(compoundingYears) yrs", value: $compoundingYears, in: 1...30)
+
+                    Stepper("Expected Return: \(Int(annualReturnRatePercent))% / yr", value: $annualReturnRatePercent, in: 1...20, step: 1)
                 } header: {
-                    Text("Savings Destination Goal")
+                    Text("Guardrail & Opportunity Cost")
                 } footer: {
-                    Text("Set to 0 to hide the savings goal progress bar.")
+                    Text("Set Monthly Discretionary Cap to 0 to hide the monthly spending gauge.")
                 }
 
                 Section {
@@ -113,18 +166,16 @@ struct SettingsSheet: View {
                             Text("\(preset.shortLabel) (\(preset.subtitle))").tag(preset.hours)
                         }
                     }
+
+                    Toggle("3-Question Pre-Buy Reality Check", isOn: $requirePreBuyRealityCheck)
                 } header: {
-                    Text("Cooling-Off Rules")
-                } footer: {
-                    if useSmartTiers {
-                        Text("Smart Tiers auto-suggest 24h under 50, 72h for 50–200, 7d for 200–500, and 30d above 500.")
-                    } else {
-                        Text("New items will always start with your selected default cooldown.")
-                    }
+                    Text("Cooling-Off & Friction Rules")
                 }
 
-                Section("Privacy & Reminders") {
-                    Toggle("Local Unlock Notifications", isOn: $notificationsEnabled)
+                Section("Security, Privacy & Reminders") {
+                    Toggle("Face ID / Passcode Vault Lock", isOn: $requireBiometricLock)
+
+                    Toggle("Local Unlock & 30-Day Check-In Alerts", isOn: $notificationsEnabled)
                         .onChange(of: notificationsEnabled) { _, enabled in
                             if !enabled {
                                 LocalNotificationScheduler.shared.cancelAllNotifications()
@@ -144,17 +195,23 @@ struct SettingsSheet: View {
                 }
 
                 Section {
+                    Button {
+                        showingExporter = true
+                    } label: {
+                        Label("Save Backup to iCloud Drive / Files", systemImage: "icloud.and.arrow.up")
+                    }
+
                     ShareLink(
                         item: backupDocument,
                         preview: SharePreview("Impulse Pause JSON Backup")
                     ) {
-                        Label("Export Offline JSON Backup (\(items.count) items)", systemImage: "square.and.arrow.up")
+                        Label("Share JSON Backup (\(items.count) items)", systemImage: "square.and.arrow.up")
                     }
 
                     Button {
                         showingImporter = true
                     } label: {
-                        Label("Restore from JSON Backup", systemImage: "square.and.arrow.down")
+                        Label("Restore from iCloud Drive / JSON", systemImage: "icloud.and.arrow.down")
                     }
 
                     Button(role: .destructive) {
@@ -164,9 +221,9 @@ struct SettingsSheet: View {
                     }
                     .disabled(items.isEmpty)
                 } header: {
-                    Text("On-Device Data")
+                    Text("iCloud Drive & Local Backup")
                 } footer: {
-                    Text("Impulse Pause makes zero network connections. All data stays in SwiftData on this device.")
+                    Text("Impulse Pause runs 100% on-device with zero third-party servers. Save to your iCloud Drive folder in Files to move data seamlessly across devices.")
                 }
 
                 Section("About & Privacy") {
@@ -180,15 +237,15 @@ struct SettingsSheet: View {
                                 Text("Impulse Pause is engineered to function completely offline. It contains no user accounts, no cloud servers, no advertising SDKs, and no analytics trackers.")
                                     .font(.subheadline)
 
-                                Text("• Data Storage: Your paused items, notes, optional photos, hourly rate, and savings goals are stored solely on your iPhone using Apple SwiftData and UserDefaults (shared locally with the Home/Lock Screen Widget via an on-device App Group).")
+                                Text("• Data Storage: Your paused items, notes, optional photos, hourly rate, and goal buckets are stored solely on your iPhone using Apple SwiftData and UserDefaults (shared locally with the Widget and Share Sheet extension via an on-device App Group).")
                                     .font(.footnote)
                                     .foregroundStyle(.secondary)
 
-                                Text("• Permissions: Photo library access is used only when you explicitly choose a photo for an item. Local notification permission is used solely to alert you on-device when a cooling-off timer finishes.")
+                                Text("• Permissions: Camera access is used only on-device for Live Text price-tag scanning. Photo library access is used only when attaching a photo. Face ID / Passcode is evaluated locally by iOS LocalAuthentication. Local notifications alert you when timers finish or for 30-day post-purchase check-ins.")
                                     .font(.footnote)
                                     .foregroundStyle(.secondary)
 
-                                Text("• Deletion & Control: You can export your data to a local JSON file or permanently erase all records at any time from Settings, or by deleting the app.")
+                                Text("• Deletion & Control: Export or restore JSON backups via iCloud Drive / Files, or erase all local records anytime.")
                                     .font(.footnote)
                                     .foregroundStyle(.secondary)
                             }
@@ -203,7 +260,7 @@ struct SettingsSheet: View {
                     HStack {
                         Text("Version")
                         Spacer()
-                        Text("\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0") (\(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"))")
+                        Text("\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.1.0") (\(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"))")
                             .font(.subheadline.monospacedDigit())
                             .foregroundStyle(.secondary)
                     }
@@ -215,9 +272,30 @@ struct SettingsSheet: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") {
                         hourlyRate = max(1.0, hourlyRate)
-                        savingsGoalAmount = max(0.0, savingsGoalAmount)
+                        monthlyDiscretionaryCap = max(0.0, monthlyDiscretionaryCap)
+                        persistBuckets()
                         dismiss()
                     }
+                }
+            }
+            .onAppear {
+                buckets = goalBucketsJSON.isEmpty
+                    ? PausePreferences.decodeBuckets("", fallbackTitle: savingsGoalTitle, fallbackAmount: savingsGoalAmount)
+                    : PausePreferences.decodeBuckets(goalBucketsJSON, fallbackTitle: savingsGoalTitle, fallbackAmount: savingsGoalAmount)
+            }
+            .fileExporter(
+                isPresented: $showingExporter,
+                document: ImpulseBackupFileDocument(document: backupDocument),
+                contentType: .json,
+                defaultFilename: "ImpulsePause-Backup"
+            ) { result in
+                switch result {
+                case .success:
+                    importResultMessage = "Backup saved cleanly to Files / iCloud Drive."
+                    showingImportAlert = true
+                case let .failure(error):
+                    importResultMessage = "Could not save backup: \(error.localizedDescription)"
+                    showingImportAlert = true
                 }
             }
             .fileImporter(
@@ -227,7 +305,7 @@ struct SettingsSheet: View {
             ) { result in
                 handleImport(result: result)
             }
-            .alert("Backup Import", isPresented: $showingImportAlert) {
+            .alert("Backup & Sync", isPresented: $showingImportAlert) {
                 Button("OK", role: .cancel) {}
             } message: {
                 Text(importResultMessage ?? "")
@@ -249,6 +327,23 @@ struct SettingsSheet: View {
         }
     }
 
+    private func addBucket() {
+        let trimmed = newBucketTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, let target = Double(newBucketTargetText), target > 0 else { return }
+        buckets.append(GoalBucket(title: trimmed, targetAmount: target))
+        newBucketTitle = ""
+        newBucketTargetText = ""
+        persistBuckets()
+    }
+
+    private func persistBuckets() {
+        if let first = buckets.first {
+            savingsGoalTitle = first.title
+            savingsGoalAmount = first.targetAmount
+        }
+        goalBucketsJSON = PausePreferences.encodeBuckets(buckets)
+    }
+
     private func handleImport(result: Result<[URL], Error>) {
         switch result {
         case .failure(let error):
@@ -265,6 +360,7 @@ struct SettingsSheet: View {
             do {
                 let data = try Data(contentsOf: url)
                 let summary = try ImpulseBackupDocument.restore(from: data, into: modelContext)
+                buckets = PausePreferences.load().goalBuckets
                 importResultMessage = "Added \(summary.insertedCount) new item(s) and updated \(summary.updatedCount) existing item(s)."
                 showingImportAlert = true
             } catch {

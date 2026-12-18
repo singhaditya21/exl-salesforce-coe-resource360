@@ -45,7 +45,12 @@ struct CategoryBreakdown: Identifiable, Equatable, Sendable {
 
 struct InsightsSummary: Equatable, Sendable {
     let totalSaved: Decimal
+    let compoundedTotalSaved: Decimal
     let savedThisMonth: Decimal
+    let spentThisMonth: Decimal
+    let monthlyCapRemaining: Decimal?
+    let monthlyCapProgressFraction: Double?
+    let isOverMonthlyCap: Bool
     let totalMindfulSpent: Decimal
     let totalEarlySpent: Decimal
     let averageUrgePrice: Decimal
@@ -57,8 +62,13 @@ struct InsightsSummary: Equatable, Sendable {
     let readyToDecideCount: Int
     let currentSkipStreak: Int
     let longestSkipStreak: Int
+    let worthItCount: Int
+    let regrettedCount: Int
+    let pendingReflectionCount: Int
+    let worthItScorePercent: Int?
     let goalProgressFraction: Double?
     let goalProgressPercent: Int?
+    let bucketAllocations: [GoalBucketAllocation]
     let monthlyPoints: [MonthlyOutcomePoint]
     let triggerBreakdowns: [TriggerBreakdown]
     let categoryBreakdowns: [CategoryBreakdown]
@@ -73,6 +83,7 @@ enum InsightsCalculator {
     ) -> InsightsSummary {
         var totalSaved: Decimal = 0
         var savedThisMonth: Decimal = 0
+        var spentThisMonth: Decimal = 0
         var totalMindfulSpent: Decimal = 0
         var totalEarlySpent: Decimal = 0
         var totalAllPrices: Decimal = 0
@@ -80,11 +91,18 @@ enum InsightsCalculator {
         var resolvedCount = 0
         var coolingCount = 0
         var readyCount = 0
+        var worthItCount = 0
+        var regrettedCount = 0
+        var pendingReflectionCount = 0
 
         let currentMonthComponents = calendar.dateComponents([.year, .month], from: now)
 
         for item in items {
             totalAllPrices += item.price
+            let refDate = item.resolvedAt ?? item.createdAt
+            let comps = calendar.dateComponents([.year, .month], from: refDate)
+            let isThisMonth = (comps.year == currentMonthComponents.year && comps.month == currentMonthComponents.month)
+
             switch item.displayState(at: now) {
             case .cooling:
                 coolingCount += 1
@@ -94,17 +112,23 @@ enum InsightsCalculator {
                 skippedCount += 1
                 resolvedCount += 1
                 totalSaved += item.price
-                let refDate = item.resolvedAt ?? item.createdAt
-                let comps = calendar.dateComponents([.year, .month], from: refDate)
-                if comps.year == currentMonthComponents.year && comps.month == currentMonthComponents.month {
+                if isThisMonth {
                     savedThisMonth += item.price
                 }
             case .boughtMindfully:
                 resolvedCount += 1
                 totalMindfulSpent += item.price
+                if isThisMonth {
+                    spentThisMonth += item.price
+                }
+                tallyReflection(for: item, worthIt: &worthItCount, regretted: &regrettedCount, pending: &pendingReflectionCount)
             case .boughtEarly:
                 resolvedCount += 1
                 totalEarlySpent += item.price
+                if isThisMonth {
+                    spentThisMonth += item.price
+                }
+                tallyReflection(for: item, worthIt: &worthItCount, regretted: &regrettedCount, pending: &pendingReflectionCount)
             }
         }
 
@@ -113,15 +137,42 @@ enum InsightsCalculator {
             ? Int((Double(skippedCount) / Double(resolvedCount) * 100.0).rounded())
             : 0
         let reclaimedHours = preferences.workHours(for: totalSaved)
+        let compoundedSaved = preferences.compoundedFutureValue(for: totalSaved)
         let (currentStreak, longestStreak) = computeStreaks(items: items)
+
+        let totalReflected = worthItCount + regrettedCount
+        let worthItScore: Int? = totalReflected > 0
+            ? Int((Double(worthItCount) / Double(totalReflected) * 100.0).rounded())
+            : nil
+
+        let capRemaining: Decimal?
+        let capFraction: Double?
+        let overCap: Bool
+        if preferences.monthlyDiscretionaryCap > 0 {
+            let capDecimal = Decimal(preferences.monthlyDiscretionaryCap)
+            let spentDouble = NSDecimalNumber(decimal: spentThisMonth).doubleValue
+            capRemaining = max(Decimal.zero, capDecimal - spentThisMonth)
+            capFraction = min(1.0, max(0.0, spentDouble / preferences.monthlyDiscretionaryCap))
+            overCap = spentThisMonth > capDecimal
+        } else {
+            capRemaining = nil
+            capFraction = nil
+            overCap = false
+        }
 
         let monthlyPoints = buildMonthlyPoints(items: items, now: now, calendar: calendar)
         let triggerBreakdowns = buildTriggerBreakdowns(items: items)
         let categoryBreakdowns = buildCategoryBreakdowns(items: items)
+        let bucketAllocations = preferences.allocateAcrossBuckets(totalSaved: totalSaved)
 
         return InsightsSummary(
             totalSaved: totalSaved,
+            compoundedTotalSaved: compoundedSaved,
             savedThisMonth: savedThisMonth,
+            spentThisMonth: spentThisMonth,
+            monthlyCapRemaining: capRemaining,
+            monthlyCapProgressFraction: capFraction,
+            isOverMonthlyCap: overCap,
             totalMindfulSpent: totalMindfulSpent,
             totalEarlySpent: totalEarlySpent,
             averageUrgePrice: averagePrice,
@@ -133,12 +184,33 @@ enum InsightsCalculator {
             readyToDecideCount: readyCount,
             currentSkipStreak: currentStreak,
             longestSkipStreak: longestStreak,
+            worthItCount: worthItCount,
+            regrettedCount: regrettedCount,
+            pendingReflectionCount: pendingReflectionCount,
+            worthItScorePercent: worthItScore,
             goalProgressFraction: preferences.goalProgressFraction(totalSaved: totalSaved),
             goalProgressPercent: preferences.goalProgressPercent(totalSaved: totalSaved),
+            bucketAllocations: bucketAllocations,
             monthlyPoints: monthlyPoints,
             triggerBreakdowns: triggerBreakdowns,
             categoryBreakdowns: categoryBreakdowns
         )
+    }
+
+    private static func tallyReflection(
+        for item: ImpulseItem,
+        worthIt: inout Int,
+        regretted: inout Int,
+        pending: inout Int
+    ) {
+        switch item.purchaseReflection {
+        case .worthIt:
+            worthIt += 1
+        case .regretted:
+            regretted += 1
+        case nil:
+            pending += 1
+        }
     }
 
     private static func computeStreaks(items: [ImpulseItem]) -> (current: Int, longest: Int) {

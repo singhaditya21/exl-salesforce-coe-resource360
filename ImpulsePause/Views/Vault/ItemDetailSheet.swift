@@ -13,6 +13,7 @@ struct ItemDetailSheet: View {
 
     @State private var showingDeleteConfirmation = false
     @State private var showingEditSheet = false
+    @State private var showingRealityCheck = false
 
     var body: some View {
         NavigationStack {
@@ -24,6 +25,10 @@ struct ItemDetailSheet: View {
                 ScrollView {
                     VStack(spacing: 20) {
                         headerCard(now: now, state: state, isReady: isReady)
+
+                        if item.status.isPurchased {
+                            reflectionCheckInCard
+                        }
 
                         if !item.notes.isEmpty {
                             VStack(alignment: .leading, spacing: 6) {
@@ -40,6 +45,25 @@ struct ItemDetailSheet: View {
                                 RoundedRectangle(cornerRadius: 18, style: .continuous)
                                     .fill(Color(.secondarySystemGroupedBackground))
                             )
+                        }
+
+                        if let urlString = item.sourceURLString,
+                           let url = URL(string: urlString),
+                           url.scheme != nil {
+                            Link(destination: url) {
+                                HStack {
+                                    Label("Open Saved Product Page", systemImage: "safari.fill")
+                                        .font(.subheadline.weight(.medium))
+                                    Spacer()
+                                    Image(systemName: "arrow.up.right")
+                                        .font(.caption.weight(.bold))
+                                }
+                                .padding(14)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                        .fill(Color(.secondarySystemGroupedBackground))
+                                )
+                            }
                         }
 
                         metadataCard
@@ -66,6 +90,18 @@ struct ItemDetailSheet: View {
             .sheet(isPresented: $showingEditSheet) {
                 NewPauseSheet(preferences: preferences, editingItem: item)
             }
+            .sheet(isPresented: $showingRealityCheck) {
+                RealityCheckSheet(
+                    item: item,
+                    preferences: preferences,
+                    onSkipAndSave: {
+                        skipItem(at: .now)
+                    },
+                    onConfirmBought: {
+                        confirmPurchase(at: .now)
+                    }
+                )
+            }
             .confirmationDialog(
                 "Delete this item permanently?",
                 isPresented: $showingDeleteConfirmation,
@@ -73,6 +109,7 @@ struct ItemDetailSheet: View {
             ) {
                 Button("Delete Item", role: .destructive) {
                     LocalNotificationScheduler.shared.cancelNotification(for: item.id)
+                    LocalNotificationScheduler.shared.cancelReflectionNotification(for: item.id)
                     modelContext.delete(item)
                     try? modelContext.save()
                     dismiss()
@@ -83,7 +120,9 @@ struct ItemDetailSheet: View {
     }
 
     private func headerCard(now: Date, state: ItemDisplayState, isReady: Bool) -> some View {
-        VStack(spacing: 14) {
+        let compoundedValue = preferences.compoundedFutureValue(for: item.price)
+
+        return VStack(spacing: 14) {
             if let data = item.photoData, let uiImage = UIImage(data: data) {
                 Image(uiImage: uiImage)
                     .resizable()
@@ -118,9 +157,10 @@ struct ItemDetailSheet: View {
                 Text(PauseFormatters.currency(item.price, currencyCode: preferences.currencyCode, redacted: isRedacted))
                     .font(.system(size: 30, weight: .bold, design: .rounded).monospacedDigit())
 
-                Text("Equals \(preferences.formattedWorkHours(for: item.price))")
-                    .font(.subheadline)
+                Text("Equals \(preferences.formattedWorkHours(for: item.price)) · \(preferences.compoundingYears)yr value: \(PauseFormatters.currency(compoundedValue, currencyCode: preferences.currencyCode, redacted: isRedacted))")
+                    .font(.footnote)
                     .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
             }
 
             if state == .cooling {
@@ -133,6 +173,45 @@ struct ItemDetailSheet: View {
         .padding(18)
         .background(
             RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .fill(Color(.secondarySystemGroupedBackground))
+        )
+    }
+
+    private var reflectionCheckInCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label("Post-Purchase Check-In: Still Worth It?", systemImage: "sparkles")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+
+            HStack(spacing: 10) {
+                ForEach(PurchaseReflection.allCases) { option in
+                    let selected = item.purchaseReflection == option
+                    Button {
+                        item.recordReflection(selected ? nil : option)
+                        LocalNotificationScheduler.shared.cancelReflectionNotification(for: item.id)
+                        try? modelContext.save()
+                    } label: {
+                        Label(option.title, systemImage: option.symbolName)
+                            .font(.subheadline.weight(.semibold))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 10)
+                            .background(
+                                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                    .fill(selected ? option.tint.opacity(0.2) : Color(.tertiarySystemGroupedBackground))
+                            )
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                    .strokeBorder(selected ? option.tint : .clear, lineWidth: 1.5)
+                            )
+                            .foregroundStyle(selected ? option.tint : .primary)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+        .padding(16)
+        .background(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
                 .fill(Color(.secondarySystemGroupedBackground))
         )
     }
@@ -178,11 +257,7 @@ struct ItemDetailSheet: View {
         VStack(spacing: 10) {
             if !item.status.isResolved {
                 Button {
-                    item.markSkipped(at: now)
-                    LocalNotificationScheduler.shared.cancelNotification(for: item.id)
-                    try? modelContext.save()
-                    onBankedSavings()
-                    dismiss()
+                    skipItem(at: now)
                 } label: {
                     Label("Skip & Bank Savings", systemImage: "checkmark.seal.fill")
                         .font(.headline)
@@ -216,10 +291,11 @@ struct ItemDetailSheet: View {
                 }
 
                 Button {
-                    item.markBought(at: now)
-                    LocalNotificationScheduler.shared.cancelNotification(for: item.id)
-                    try? modelContext.save()
-                    dismiss()
+                    if preferences.requirePreBuyRealityCheck {
+                        showingRealityCheck = true
+                    } else {
+                        confirmPurchase(at: now)
+                    }
                 } label: {
                     Text(isReady ? "Mark as Mindful Purchase" : "I Bought It Early")
                         .font(.subheadline.weight(.medium))
@@ -230,6 +306,7 @@ struct ItemDetailSheet: View {
             } else {
                 Button {
                     item.reopen(durationHours: preferences.defaultDurationHours, at: now)
+                    LocalNotificationScheduler.shared.cancelReflectionNotification(for: item.id)
                     try? modelContext.save()
                     Task {
                         await LocalNotificationScheduler.shared.scheduleUnlockNotification(
@@ -256,6 +333,28 @@ struct ItemDetailSheet: View {
                     .padding(.top, 6)
             }
         }
+    }
+
+    private func skipItem(at now: Date) {
+        item.markSkipped(at: now)
+        LocalNotificationScheduler.shared.cancelNotification(for: item.id)
+        LocalNotificationScheduler.shared.cancelReflectionNotification(for: item.id)
+        try? modelContext.save()
+        onBankedSavings()
+        dismiss()
+    }
+
+    private func confirmPurchase(at now: Date) {
+        item.markBought(at: now)
+        LocalNotificationScheduler.shared.cancelNotification(for: item.id)
+        try? modelContext.save()
+        Task {
+            await LocalNotificationScheduler.shared.schedulePostPurchaseReflection(
+                for: item,
+                enabled: preferences.notificationsEnabled
+            )
+        }
+        dismiss()
     }
 
     private func snooze(hours: Int, at now: Date) {

@@ -1,3 +1,4 @@
+import AppIntents
 import Foundation
 import SwiftUI
 import WidgetKit
@@ -7,22 +8,26 @@ struct WidgetActiveItemPayload: Codable, Equatable, Identifiable, Sendable {
     let title: String
     let formattedPrice: String
     let categorySymbol: String
-    let targetUnlockAt: Date
-    let isReady: Bool
+    var targetUnlockAt: Date
+    var isReady: Bool
 }
 
 struct WidgetVaultPayload: Codable, Equatable, Sendable {
-    let updatedAt: Date
-    let formattedTotalSaved: String
-    let formattedSavedThisMonth: String
-    let formattedHoursReclaimed: String
-    let skipRatePercent: Int
-    let currentSkipStreak: Int
-    let readyCount: Int
-    let coolingCount: Int
-    let goalTitle: String?
-    let goalProgressFraction: Double?
-    let topItems: [WidgetActiveItemPayload]
+    var updatedAt: Date
+    var formattedTotalSaved: String
+    var formattedSavedThisMonth: String
+    var formattedHoursReclaimed: String
+    var skipRatePercent: Int
+    var currentSkipStreak: Int
+    var readyCount: Int
+    var coolingCount: Int
+    var goalTitle: String?
+    var goalProgressFraction: Double?
+    var topItems: [WidgetActiveItemPayload]
+
+    static let groupID = "group.com.adityasingh.ImpulsePause"
+    static let snapshotFileName = "widget-vault-snapshot.json"
+    static let actionQueueFileName = "shared-action-inbox.json"
 
     static let sample = WidgetVaultPayload(
         updatedAt: .now,
@@ -70,11 +75,9 @@ struct WidgetVaultPayload: Codable, Equatable, Sendable {
     )
 
     static func loadFromSharedContainer() -> WidgetVaultPayload {
-        let groupID = "group.com.adityasingh.ImpulsePause"
-        let fileName = "widget-vault-snapshot.json"
         let url = FileManager.default
             .containerURL(forSecurityApplicationGroupIdentifier: groupID)?
-            .appendingPathComponent(fileName)
+            .appendingPathComponent(snapshotFileName)
 
         guard let url, let data = try? Data(contentsOf: url) else {
             return .empty
@@ -82,6 +85,134 @@ struct WidgetVaultPayload: Codable, Equatable, Sendable {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         return (try? decoder.decode(WidgetVaultPayload.self, from: data)) ?? .empty
+    }
+
+    func saveToSharedContainer() {
+        guard let url = FileManager.default
+            .containerURL(forSecurityApplicationGroupIdentifier: Self.groupID)?
+            .appendingPathComponent(Self.snapshotFileName) else {
+            return
+        }
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        if let data = try? encoder.encode(self) {
+            try? data.write(to: url, options: .atomic)
+        }
+    }
+}
+
+// Shared inbox structures matching SharedInboxStore in main app
+private struct WidgetPendingSharedImpulse: Codable, Sendable {
+    let id: UUID
+    let title: String
+    let priceCents: Int64
+    let categoryRaw: String
+    let triggerRaw: String
+    let durationHours: Int
+    let notes: String
+    let sourceURLString: String?
+    let createdAt: Date
+}
+
+private enum WidgetQueuedAction: Codable, Sendable {
+    case skipItem(id: UUID, actedAt: Date)
+    case snoozeItem(id: UUID, hours: Int, actedAt: Date)
+}
+
+private struct WidgetSharedQueueEnvelope: Codable, Sendable {
+    var pendingImpulses: [WidgetPendingSharedImpulse]
+    var pendingWidgetActions: [WidgetQueuedAction]
+}
+
+private enum WidgetActionQueueWriter {
+    static func append(_ action: WidgetQueuedAction) {
+        guard let url = FileManager.default
+            .containerURL(forSecurityApplicationGroupIdentifier: WidgetVaultPayload.groupID)?
+            .appendingPathComponent(WidgetVaultPayload.actionQueueFileName) else {
+            return
+        }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        var queue: WidgetSharedQueueEnvelope
+        if let data = try? Data(contentsOf: url),
+           let decoded = try? decoder.decode(WidgetSharedQueueEnvelope.self, from: data) {
+            queue = decoded
+        } else {
+            queue = WidgetSharedQueueEnvelope(pendingImpulses: [], pendingWidgetActions: [])
+        }
+        queue.pendingWidgetActions.append(action)
+
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        if let encoded = try? encoder.encode(queue) {
+            try? encoded.write(to: url, options: .atomic)
+        }
+    }
+}
+
+struct WidgetQuickSkipIntent: AppIntent {
+    static let title: LocalizedStringResource = "Skip Ready Impulse"
+    static let description = IntentDescription("Skip the ready item and bank the savings directly from the widget.")
+
+    @Parameter(title: "Item ID")
+    var itemIDString: String
+
+    init() {
+        self.itemIDString = ""
+    }
+
+    init(itemIDString: String) {
+        self.itemIDString = itemIDString
+    }
+
+    func perform() async throws -> some IntentResult {
+        guard let uuid = UUID(uuidString: itemIDString) else {
+            return .result()
+        }
+        WidgetActionQueueWriter.append(.skipItem(id: uuid, actedAt: .now))
+
+        var payload = WidgetVaultPayload.loadFromSharedContainer()
+        payload.topItems.removeAll { $0.id == uuid }
+        payload.readyCount = max(0, payload.readyCount - 1)
+        payload.currentSkipStreak += 1
+        payload.updatedAt = .now
+        payload.saveToSharedContainer()
+        return .result()
+    }
+}
+
+struct WidgetQuickSnoozeIntent: AppIntent {
+    static let title: LocalizedStringResource = "Snooze Impulse +48h"
+    static let description = IntentDescription("Extend the cooling-off period by 48 hours directly from the widget.")
+
+    @Parameter(title: "Item ID")
+    var itemIDString: String
+
+    init() {
+        self.itemIDString = ""
+    }
+
+    init(itemIDString: String) {
+        self.itemIDString = itemIDString
+    }
+
+    func perform() async throws -> some IntentResult {
+        guard let uuid = UUID(uuidString: itemIDString) else {
+            return .result()
+        }
+        let now = Date.now
+        WidgetActionQueueWriter.append(.snoozeItem(id: uuid, hours: 48, actedAt: now))
+
+        var payload = WidgetVaultPayload.loadFromSharedContainer()
+        if let idx = payload.topItems.firstIndex(where: { $0.id == uuid }) {
+            payload.topItems[idx].isReady = false
+            payload.topItems[idx].targetUnlockAt = now.addingTimeInterval(48 * 3600)
+            payload.readyCount = max(0, payload.readyCount - 1)
+            payload.coolingCount += 1
+        }
+        payload.updatedAt = now
+        payload.saveToSharedContainer()
+        return .result()
     }
 }
 
@@ -192,14 +323,14 @@ struct ImpulsePauseWidgetView: View {
     }
 
     private var mediumWidget: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 5) {
                 Label("Impulse Pause", systemImage: "hourglass")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.teal)
 
                 Text(entry.payload.formattedTotalSaved)
-                    .font(.system(size: 28, weight: .bold, design: .rounded).monospacedDigit())
+                    .font(.system(size: 26, weight: .bold, design: .rounded).monospacedDigit())
                     .foregroundStyle(.primary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
@@ -230,7 +361,7 @@ struct ImpulsePauseWidgetView: View {
 
             Divider()
 
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 6) {
                 if entry.payload.topItems.isEmpty {
                     Spacer()
                     Text("No urges cooling off.")
@@ -242,7 +373,7 @@ struct ImpulsePauseWidgetView: View {
                     Spacer()
                 } else {
                     ForEach(entry.payload.topItems.prefix(2)) { item in
-                        VStack(alignment: .leading, spacing: 2) {
+                        VStack(alignment: .leading, spacing: 4) {
                             HStack {
                                 Image(systemName: item.categorySymbol)
                                     .font(.caption2)
@@ -256,9 +387,26 @@ struct ImpulsePauseWidgetView: View {
                             }
 
                             if item.isReady || item.targetUnlockAt <= entry.date {
-                                Text("Ready to decide")
-                                    .font(.caption2.weight(.semibold))
-                                    .foregroundStyle(.orange)
+                                HStack(spacing: 6) {
+                                    Button(intent: WidgetQuickSkipIntent(itemIDString: item.id.uuidString)) {
+                                        Text("Skip & Save")
+                                            .font(.caption2.weight(.bold))
+                                            .padding(.horizontal, 7)
+                                            .padding(.vertical, 3)
+                                            .background(Color.teal, in: Capsule())
+                                            .foregroundStyle(.white)
+                                    }
+                                    .buttonStyle(.plain)
+
+                                    Button(intent: WidgetQuickSnoozeIntent(itemIDString: item.id.uuidString)) {
+                                        Text("+48h")
+                                            .font(.caption2.weight(.semibold))
+                                            .padding(.horizontal, 7)
+                                            .padding(.vertical, 3)
+                                            .background(Color.primary.opacity(0.1), in: Capsule())
+                                    }
+                                    .buttonStyle(.plain)
+                                }
                             } else {
                                 Text(item.targetUnlockAt, style: .relative)
                                     .font(.caption2.monospacedDigit())
@@ -324,7 +472,7 @@ struct ImpulsePauseWidget: Widget {
             ImpulsePauseWidgetView(entry: entry)
         }
         .configurationDisplayName("Impulse Pause")
-        .description("Track total savings and active cooling-off timers right on your Home or Lock Screen.")
+        .description("Track total savings and act on ready items right on your Home or Lock Screen.")
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular])
     }
 }

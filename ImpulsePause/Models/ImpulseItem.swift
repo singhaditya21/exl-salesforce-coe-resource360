@@ -16,6 +16,9 @@ final class ImpulseItem {
     var statusRaw: String
     var resolvedAt: Date?
     var notes: String
+    var sourceURLString: String?
+    var purchaseReflectionRaw: String?
+    var reflectionRecordedAt: Date?
     @Attribute(.externalStorage) var photoData: Data?
 
     init(
@@ -30,6 +33,9 @@ final class ImpulseItem {
         status: ResolutionStatus = .cooling,
         resolvedAt: Date? = nil,
         notes: String = "",
+        sourceURLString: String? = nil,
+        purchaseReflection: PurchaseReflection? = nil,
+        reflectionRecordedAt: Date? = nil,
         photoData: Data? = nil,
         customTargetUnlockAt: Date? = nil
     ) {
@@ -47,6 +53,9 @@ final class ImpulseItem {
         self.statusRaw = status.rawValue
         self.resolvedAt = resolvedAt
         self.notes = notes.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.sourceURLString = sourceURLString
+        self.purchaseReflectionRaw = purchaseReflection?.rawValue
+        self.reflectionRecordedAt = reflectionRecordedAt
         self.photoData = photoData
     }
 
@@ -55,6 +64,7 @@ final class ImpulseItem {
         let category = ItemCategory(rawValue: exportRecord.category) ?? .other
         let trigger = ImpulseTrigger(rawValue: exportRecord.trigger) ?? .saleFomo
         let status = ResolutionStatus(rawValue: exportRecord.status) ?? .cooling
+        let reflection = exportRecord.purchaseReflection.flatMap(PurchaseReflection.init(rawValue:))
         self.init(
             id: exportRecord.id,
             title: exportRecord.title,
@@ -67,6 +77,9 @@ final class ImpulseItem {
             status: status,
             resolvedAt: exportRecord.resolvedAt,
             notes: exportRecord.notes,
+            sourceURLString: exportRecord.sourceURLString,
+            purchaseReflection: reflection,
+            reflectionRecordedAt: exportRecord.reflectionRecordedAt,
             photoData: nil,
             customTargetUnlockAt: exportRecord.targetUnlockAt
         )
@@ -100,6 +113,11 @@ final class ImpulseItem {
     var status: ResolutionStatus {
         get { ResolutionStatus(rawValue: statusRaw) ?? .cooling }
         set { statusRaw = newValue.rawValue }
+    }
+
+    var purchaseReflection: PurchaseReflection? {
+        get { purchaseReflectionRaw.flatMap(PurchaseReflection.init(rawValue:)) }
+        set { purchaseReflectionRaw = newValue?.rawValue }
     }
 
     var activeCooldownWindowHours: Int {
@@ -148,6 +166,7 @@ final class ImpulseItem {
         trigger: ImpulseTrigger,
         durationHours: Int? = nil,
         notes: String,
+        sourceURLString: String? = nil,
         photoData: Data?
     ) {
         let cleanedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -158,6 +177,10 @@ final class ImpulseItem {
         self.category = category
         self.trigger = trigger
         self.notes = notes.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let sourceURLString {
+            let trimmedURL = sourceURLString.trimmingCharacters(in: .whitespacesAndNewlines)
+            self.sourceURLString = trimmedURL.isEmpty ? nil : trimmedURL
+        }
         self.photoData = photoData
 
         if let durationHours, status == .cooling {
@@ -179,11 +202,16 @@ final class ImpulseItem {
         self.statusRaw = exportRecord.status
         self.resolvedAt = exportRecord.resolvedAt
         self.notes = exportRecord.notes
+        self.sourceURLString = exportRecord.sourceURLString
+        self.purchaseReflectionRaw = exportRecord.purchaseReflection
+        self.reflectionRecordedAt = exportRecord.reflectionRecordedAt
     }
 
     func markSkipped(at now: Date = .now) {
         status = .skipped
         resolvedAt = now
+        purchaseReflection = nil
+        reflectionRecordedAt = nil
     }
 
     func markBought(at now: Date = .now) {
@@ -193,6 +221,11 @@ final class ImpulseItem {
             status = .boughtEarly
         }
         resolvedAt = now
+    }
+
+    func recordReflection(_ reflection: PurchaseReflection?, at now: Date = .now) {
+        purchaseReflection = reflection
+        reflectionRecordedAt = reflection == nil ? nil : now
     }
 
     func snooze(hours: Int, at now: Date = .now) {
@@ -208,6 +241,8 @@ final class ImpulseItem {
         let clampedHours = max(1, durationHours)
         status = .cooling
         resolvedAt = nil
+        purchaseReflection = nil
+        reflectionRecordedAt = nil
         cooldownStartedAt = now
         targetUnlockAt = now.addingTimeInterval(TimeInterval(clampedHours) * 3600.0)
     }
@@ -283,7 +318,9 @@ final class ImpulseItem {
                 durationHours: 72,
                 status: .boughtMindfully,
                 resolvedAt: now.addingTimeInterval(-5 * 24 * 3600),
-                notes: "Still needed it for conference monitor hookups after waiting 72h."
+                notes: "Still needed it for conference monitor hookups after waiting 72h.",
+                purchaseReflection: .worthIt,
+                reflectionRecordedAt: now.addingTimeInterval(-1 * 24 * 3600)
             )
         ]
     }

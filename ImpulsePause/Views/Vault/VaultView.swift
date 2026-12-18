@@ -20,7 +20,7 @@ struct VaultView: View {
     @State private var sortOrder: VaultSortOrder = .soonest
     @State private var showingNewPause = false
     @State private var selectedItem: ImpulseItem?
-    @State private var pendingBoughtItem: ImpulseItem?
+    @State private var realityCheckItem: ImpulseItem?
     @State private var bankedHapticTrigger = 0
 
     var body: some View {
@@ -65,7 +65,7 @@ struct VaultView: View {
                                                 isRedacted: isRedacted,
                                                 onSkip: { skipItem(item, at: now) },
                                                 onSnooze48h: { snoozeItem(item, hours: 48, at: now) },
-                                                onBought: { pendingBoughtItem = item }
+                                                onBought: { initiateBuyFlow(for: item, at: now) }
                                             )
                                         }
                                         .buttonStyle(.plain)
@@ -96,7 +96,7 @@ struct VaultView: View {
                                                 isRedacted: isRedacted,
                                                 onSkip: { skipItem(item, at: now) },
                                                 onSnooze48h: { snoozeItem(item, hours: 48, at: now) },
-                                                onBought: { pendingBoughtItem = item }
+                                                onBought: { initiateBuyFlow(for: item, at: now) }
                                             )
                                         }
                                         .buttonStyle(.plain)
@@ -159,27 +159,13 @@ struct VaultView: View {
                     onBankedSavings: { bankedHapticTrigger += 1 }
                 )
             }
-            .confirmationDialog(
-                pendingBoughtItem.map { "Reality check for \($0.title): worth \(preferences.formattedWorkHours(for: $0.price))?" } ?? "Confirm purchase?",
-                isPresented: Binding(
-                    get: { pendingBoughtItem != nil },
-                    set: { if !$0 { pendingBoughtItem = nil } }
-                ),
-                titleVisibility: .visible
-            ) {
-                if let item = pendingBoughtItem {
-                    Button("Skip & Save Instead") {
-                        skipItem(item, at: .now)
-                        pendingBoughtItem = nil
-                    }
-                    Button("Confirm Mindful Purchase") {
-                        buyItem(item, at: .now)
-                        pendingBoughtItem = nil
-                    }
-                }
-                Button("Cancel", role: .cancel) {
-                    pendingBoughtItem = nil
-                }
+            .sheet(item: $realityCheckItem) { item in
+                RealityCheckSheet(
+                    item: item,
+                    preferences: preferences,
+                    onSkipAndSave: { skipItem(item, at: .now) },
+                    onConfirmBought: { buyItem(item, at: .now) }
+                )
             }
             .sensoryFeedback(.success, trigger: bankedHapticTrigger)
         }
@@ -208,7 +194,7 @@ struct VaultView: View {
                         .font(.title2.bold().monospacedDigit())
                         .foregroundStyle(.teal)
 
-                    Text("\(PauseFormatters.hoursSummary(preferences.workHours(for: summary.savedThisMonth), redacted: isRedacted)) of work reclaimed")
+                    Text("\(PauseFormatters.hoursSummary(preferences.workHours(for: summary.savedThisMonth), redacted: isRedacted)) reclaimed · \(preferences.compoundingYears)yr: \(PauseFormatters.currency(preferences.compoundedFutureValue(for: summary.savedThisMonth), currencyCode: preferences.currencyCode, redacted: isRedacted))")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -225,21 +211,40 @@ struct VaultView: View {
                 }
             }
 
-            if let goalFraction = summary.goalProgressFraction,
-               let goalPercent = summary.goalProgressPercent,
-               preferences.savingsGoalAmount > 0 {
-                VStack(alignment: .leading, spacing: 6) {
+            if let topBucket = summary.bucketAllocations.first(where: { !$0.isCompleted }) ?? summary.bucketAllocations.first {
+                VStack(alignment: .leading, spacing: 5) {
                     HStack {
-                        Label(preferences.savingsGoalTitle, systemImage: "flag.checkered")
+                        Label(topBucket.bucket.title, systemImage: topBucket.bucket.symbolName)
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(.secondary)
                         Spacer()
-                        Text("\(PauseFormatters.currency(summary.totalSaved, currencyCode: preferences.currencyCode, redacted: isRedacted)) / \(PauseFormatters.currency(Decimal(preferences.savingsGoalAmount), currencyCode: preferences.currencyCode, redacted: isRedacted)) (\(goalPercent)%)")
+                        Text("\(PauseFormatters.currency(Decimal(topBucket.fundedAmount), currencyCode: preferences.currencyCode, redacted: isRedacted)) / \(PauseFormatters.currency(Decimal(topBucket.bucket.targetAmount), currencyCode: preferences.currencyCode, redacted: isRedacted))")
                             .font(.caption.monospacedDigit().weight(.medium))
                             .foregroundStyle(.secondary)
                     }
-                    ProgressView(value: goalFraction)
+                    ProgressView(value: topBucket.progressFraction)
                         .tint(.teal)
+                }
+            }
+
+            if let capFraction = summary.monthlyCapProgressFraction,
+               let capRemaining = summary.monthlyCapRemaining,
+               preferences.monthlyDiscretionaryCap > 0 {
+                let capTint: Color = summary.isOverMonthlyCap ? .red : (capFraction >= 0.75 ? .orange : .blue)
+                VStack(alignment: .leading, spacing: 5) {
+                    HStack {
+                        Label("Monthly Spend Guardrail", systemImage: "gauge.with.dots.needle.33percent")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                        Text(summary.isOverMonthlyCap
+                             ? "Cap exceeded (\(PauseFormatters.currency(summary.spentThisMonth, currencyCode: preferences.currencyCode, redacted: isRedacted)))"
+                             : "\(PauseFormatters.currency(capRemaining, currencyCode: preferences.currencyCode, redacted: isRedacted)) room left")
+                            .font(.caption.monospacedDigit().weight(.medium))
+                            .foregroundStyle(capTint)
+                    }
+                    ProgressView(value: capFraction)
+                        .tint(capTint)
                 }
             }
         }
@@ -273,7 +278,7 @@ struct VaultView: View {
             Text("No Active Impulse Pauses")
                 .font(.headline)
 
-            Text("Next time you feel tempted to buy something non-essential, park it here for 72 hours and see how much work it actually costs.")
+            Text("Next time you feel tempted to buy something non-essential, park it here or share it from Safari to see how much work and 10-year growth it costs.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -310,9 +315,18 @@ struct VaultView: View {
         )
     }
 
+    private func initiateBuyFlow(for item: ImpulseItem, at now: Date) {
+        if preferences.requirePreBuyRealityCheck {
+            realityCheckItem = item
+        } else {
+            buyItem(item, at: now)
+        }
+    }
+
     private func skipItem(_ item: ImpulseItem, at now: Date) {
         item.markSkipped(at: now)
         LocalNotificationScheduler.shared.cancelNotification(for: item.id)
+        LocalNotificationScheduler.shared.cancelReflectionNotification(for: item.id)
         try? modelContext.save()
         bankedHapticTrigger += 1
     }
@@ -321,6 +335,12 @@ struct VaultView: View {
         item.markBought(at: now)
         LocalNotificationScheduler.shared.cancelNotification(for: item.id)
         try? modelContext.save()
+        Task {
+            await LocalNotificationScheduler.shared.schedulePostPurchaseReflection(
+                for: item,
+                enabled: preferences.notificationsEnabled
+            )
+        }
     }
 
     private func snoozeItem(_ item: ImpulseItem, hours: Int, at now: Date) {

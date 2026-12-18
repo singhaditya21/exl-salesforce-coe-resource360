@@ -5,11 +5,11 @@
 
 ## Summary: Zero Data Collected
 
-**Impulse Pause** is a 100% offline, on-device iOS utility. We do **not** collect, transmit, store, rent, or sell any personal data, usage telemetry, financial data, photos, or device identifiers.
+**Impulse Pause** is a 100% offline, on-device iOS utility. We do **not** collect, transmit, store, rent, or sell any personal data, usage telemetry, financial data, camera feeds, photos, biometric data, or device identifiers.
 
 ## 1. On-Device Data Storage
 
-All information you enter into Impulse Pause—including item names, prices, notes, optional item photos, hourly wage estimates, currency preferences, and savings goals—is stored exclusively locally on your iPhone using Apple's `SwiftData` and `UserDefaults` frameworks (and shared locally between the Impulse Pause app and its Home/Lock Screen Widget via an on-device iOS App Group container).
+All information you enter into Impulse Pause—including item names, prices, notes, shared product URLs, optional item photos, hourly wage estimates, currency preferences, monthly spending caps, purchase reflections, and savings goal buckets—is stored exclusively locally on your iPhone using Apple's `SwiftData` and `UserDefaults` frameworks (and shared locally between the Impulse Pause app, its Home/Lock Screen Widget, and its iOS Share Sheet Extension via an on-device iOS App Group container).
 
 - **No Accounts:** Impulse Pause requires no registration, email address, or sign-in.
 - **No Network Calls:** Impulse Pause makes zero network requests to developer servers or third-party APIs.
@@ -17,14 +17,16 @@ All information you enter into Impulse Pause—including item names, prices, not
 
 ## 2. Device Permissions
 
+- **Camera (`VisionKit` Live Text):** Used strictly on-device when you tap **Scan Tag** to recognize prices on physical store tags. No camera images or recognized text ever leave your iPhone.
 - **Photo Library (`PhotosPicker`):** Accessed only when you explicitly choose to attach a photo to a paused item. Selected photos remain stored strictly on your device.
-- **Local Notifications (`UserNotifications`):** If enabled by you, local timers are scheduled purely on-device by iOS to notify you when an item's cooling-off window completes. No push notification servers or device tokens are used.
+- **Face ID / Passcode (`LocalAuthentication`):** If enabled in Settings, biometric authentication is evaluated purely by the iOS operating system on-device. Impulse Pause never accesses biometric data.
+- **Local Notifications (`UserNotifications`):** If enabled by you, local timers are scheduled purely on-device by iOS to notify you when a cooling-off window completes or for 30-day post-purchase check-ins. No push notification servers or device tokens are used.
 
-## 3. Data Export & Deletion
+## 3. Data Export, iCloud Drive & Deletion
 
 You retain complete control over your data at all times:
-- **Export / Restore:** You may export a local `.json` backup file to the destination of your choice using the iOS Share sheet, or restore from a local `.json` file on your device.
-- **Deletion:** You can delete individual items, tap **Settings → Erase All Local Items** to wipe all records immediately, or uninstall the app to remove all local app and widget data from your iPhone.
+- **iCloud Drive / Local JSON Backup:** You may manually export a `.json` backup file to your own iCloud Drive or local Files folder, or restore from a `.json` backup file at any time.
+- **Deletion:** You can delete individual items, tap **Settings → Erase All Local Items** to wipe all records immediately, or uninstall the app to remove all local app, widget, and extension data from your iPhone.
 
 ## 4. Contact
 

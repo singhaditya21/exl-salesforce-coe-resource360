@@ -1,6 +1,7 @@
 import CoreTransferable
 import Foundation
 import SwiftData
+import SwiftUI
 import UniformTypeIdentifiers
 
 struct ImpulseItemExportRecord: Codable, Equatable, Sendable {
@@ -16,6 +17,9 @@ struct ImpulseItemExportRecord: Codable, Equatable, Sendable {
     let status: String
     let resolvedAt: Date?
     let notes: String
+    let sourceURLString: String?
+    let purchaseReflection: String?
+    let reflectionRecordedAt: Date?
 
     init(item: ImpulseItem) {
         self.id = item.id
@@ -30,6 +34,9 @@ struct ImpulseItemExportRecord: Codable, Equatable, Sendable {
         self.status = item.statusRaw
         self.resolvedAt = item.resolvedAt
         self.notes = item.notes
+        self.sourceURLString = item.sourceURLString
+        self.purchaseReflection = item.purchaseReflectionRaw
+        self.reflectionRecordedAt = item.reflectionRecordedAt
     }
 }
 
@@ -46,7 +53,7 @@ struct ImpulseBackupDocument: Codable, Equatable, Sendable, Transferable {
     let items: [ImpulseItemExportRecord]
 
     init(items: [ImpulseItem], preferences: PausePreferences, exportedAt: Date = .now) {
-        self.schemaVersion = 1
+        self.schemaVersion = 2
         self.exportedAt = exportedAt
         self.preferences = preferences
         self.items = items.map(ImpulseItemExportRecord.init(item:))
@@ -111,5 +118,23 @@ struct ImpulseBackupDocument: Codable, Equatable, Sendable, Transferable {
             try document.encodeJSONData()
         }
         .suggestedFileName("impulse-pause-backup.json")
+    }
+}
+
+/// Supports one-tap export directly into iCloud Drive / Files via SwiftUI `.fileExporter`
+struct ImpulseBackupFileDocument: FileDocument {
+    static var readableContentTypes: [UTType] { [.json] }
+    let data: Data
+
+    init(document: ImpulseBackupDocument) {
+        self.data = (try? document.encodeJSONData()) ?? Data()
+    }
+
+    init(configuration: ReadConfiguration) throws {
+        self.data = configuration.file.regularFileContents ?? Data()
+    }
+
+    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
+        FileWrapper(regularFileWithContents: data)
     }
 }

@@ -1,48 +1,53 @@
-# Impulse Pause — App Store Connect Submission Guide
+# Impulse Pause — App Store Connect Submission Guide (`v1.1.0`)
 
 Everything required by Apple App Review and App Store Connect is pre-configured in this repository:
-- **Bundle Identifier:** `com.adityasingh.ImpulsePause` (Widget: `com.adityasingh.ImpulsePause.Widget`)
+- **Bundle Identifiers:**
+  - App: `com.adityasingh.ImpulsePause`
+  - Widget Extension: `com.adityasingh.ImpulsePause.Widget`
+  - Share Sheet Extension: `com.adityasingh.ImpulsePause.Share`
 - **App Group:** `group.com.adityasingh.ImpulsePause`
 - **Apple Developer Team ID:** `PBKQ4PD5H3`
-- **Version / Build:** `1.0.0` (`1`)
-- **Privacy Manifests (`ITMS-91053`):** Included in `ImpulsePause/PrivacyInfo.xcprivacy` and `ImpulsePauseWidget/PrivacyInfo.xcprivacy`
+- **Version / Build:** `1.1.0` (`1`)
+- **Privacy Manifests (`ITMS-91053`):** Included in `ImpulsePause/`, `ImpulsePauseWidget/`, and `ImpulsePauseShare/`
 - **Export Compliance:** `ITSAppUsesNonExemptEncryption = false` set in `Config/ImpulsePause-Info.plist`
 - **App Icon (`ITMS-90717`):** 1024×1024 24-bit opaque RGB PNG (`hasAlpha: no`)
-- **App Store Screenshots:** 6 opaque RGB iPhone screenshots ready in `docs/app-store-screenshots/`
+- **App Store Screenshots:** Opaque RGB `1206×2622` iPhone screenshots ready in `docs/app-store-screenshots/`
 
 ---
 
 ## 1. Ready-to-Paste App Store Listing Copy
 
-- **App Name (<= 30 chars):** `Impulse Pause` *(or `Impulse Pause: 72h Spend Rule`)*
+- **App Name (<= 30 chars):** `Impulse Pause`
 - **Subtitle (<= 30 chars):** `Mindful Spending & Save Timer`
 - **Primary Category:** `Finance`
-- **Secondary Category:** `Productivity` *(or `Lifestyle`)*
-- **Age Rating:** `4+` (Answer *No / None* to all objectionable content, gambling, and unrestricted web access questions)
+- **Secondary Category:** `Productivity`
+- **Age Rating:** `4+`
 
 ### Promotional Text (<= 170 chars)
 ```text
-Turn sudden shopping urges into intentional choices. See how many hours of work any purchase costs, pause for 72 hours, and watch skipped urges fund your goals—100% offline.
+Pause shopping urges in 1 tap from Safari or scan store tags live. See work-hours & 10-year compounded cost, wait 72 hours, and fund your real goals—100% offline.
 ```
 
 ### Description
 ```text
 Most budgeting apps only tell you where your money went after you already spent it. Impulse Pause steps in before checkout.
 
-Whenever you feel tempted to buy something non-essential, park it in your Pause Vault in under 10 seconds. Impulse Pause translates the price into hours of your own labor, starts a calm cooling-off timer, and notifies you when the wait is over—so you can either buy mindfully without guilt or skip it and bank the savings.
+Whenever you feel tempted to buy something non-essential, park it in your Pause Vault in seconds—from the app, via the iOS Share Sheet in Safari, or by scanning a store price tag with your camera. Impulse Pause translates every price into hours of your own labor and 10-year compounded value, starts a calm cooling-off timer, and notifies you when the wait is over.
 
 KEY FEATURES
-• Work-Hours Reality Check: Instantly see how many hours of your own after-tax work any item costs as you type its price.
-• Smart Cooldown Tiers: Automatically suggests 24 hours for small treats, 72 hours for everyday urges, 7 days for mid-ticket items, or 30 days for major buys—plus custom durations and +48h/+7d snoozes.
-• Savings Destination Goal & Streaks: Direct every skipped urge toward a personal goal (like an Emergency Buffer or Trip Fund) and track your consecutive skip streak.
-• On-Device Restraint Insights: Explore a 6-month Saved vs. Bought chart and discover which triggers—Late Night, Sale / FOMO, Boredom, Social Ads, or Stress—drive your urges and how often waiting cools them off.
-• Home & Lock Screen Widgets: Check your total money saved, reclaimed work hours, and active countdowns at a glance.
-• 100% Offline & Private: Zero accounts, zero cloud servers, zero analytics trackers, and zero ads. Export or restore a local JSON backup anytime.
+• Work-Hours & 10-Year Compounding Check: Instantly see both hours of after-tax labor and 10-year compounded growth for any price.
+• iOS Share Sheet Extension: Pause products in one tap straight from Safari or your favorite shopping apps.
+• In-Store Price Tag Scanner: Point your camera at a physical price tag for live on-device OCR labor-cost calculation.
+• 3-Question Pre-Buy Reality Check & Monthly Spend Cap: Gentle pre-purchase check-in questions plus an optional monthly discretionary guardrail.
+• 30-Day "Worth It or Regret It?" Score: Follow-up check-ins on items you do buy reveal which categories and triggers genuinely bring lasting value.
+• Multi-Goal Savings Buckets & Streaks: Watch skipped urges fund your priority goals (Emergency Buffer, Trip Fund, Dream Upgrade) and build skip streaks.
+• Interactive Widgets & Siri Shortcuts: Tap Skip & Save or +48h right from your Home Screen widget, or ask Siri to pause an impulse or check your savings.
+• Face ID Lock & iCloud Drive Backup: Optional biometric vault lock and one-tap JSON backup/restore via iCloud Drive or Files—100% offline with zero accounts, ads, or trackers.
 ```
 
-### Keywords (<= 100 chars, comma-separated)
+### Keywords (<= 100 chars)
 ```text
-impulse buying,72 hour rule,mindful spending,money saver,budget,no spend,savings goal,habit,finance
+impulse buying,72 hour rule,mindful spending,money saver,budget,no spend,savings goal,price scanner
 ```
 
 ### URLs for App Store Connect
@@ -50,29 +55,14 @@ impulse buying,72 hour rule,mindful spending,money saver,budget,no spend,savings
 - **Support URL:** `https://github.com/singhaditya21/exl-salesforce-coe-resource360/blob/main/SUPPORT.md`
 
 ### App Privacy Questionnaire ("Nutrition Label")
-- Select **"No, we do not collect data from this app."** (Matches `PrivacyInfo.xcprivacy` where `NSPrivacyCollectedDataTypes` is empty and `NSPrivacyTracking` is `false`.)
+- Select **"No, we do not collect data from this app."**
 
 ### Notes for App Review
 ```text
-Impulse Pause is a 100% offline, self-contained personal finance utility requiring no sign-in or external account.
-To test quickly with populated sample data:
-1. Complete the Welcome setup screen ("Start Pausing Impulses").
-2. Tap "Load Sample Items to Explore" on the empty Pause Vault screen (or tap "+" in the top-right corner to add a new paused item).
-3. Tap "Skip & Save" on the Ready-to-Decide item to verify savings banking, Insights charts, and History tracking.
+Impulse Pause is a 100% offline personal finance utility requiring no login or external account.
+To explore quickly:
+1. Tap "Start Pausing Impulses" on the Welcome setup sheet.
+2. Tap "Load Sample Items to Explore" on the Pause Vault screen (or tap "+" -> "Scan Tag" to test price scanning).
+3. Tap "Bought" on the Ready-to-Decide item to preview the 3-Question Pre-Buy Reality Check, or tap "Skip & Save" to bank savings across Goal Buckets in Insights.
+4. You can also share any webpage from Safari -> Share -> Impulse Pause to test the Share Extension.
 ```
-
----
-
-## 2. Publish to App Store Connect from Xcode
-
-1. Ensure your Apple ID (`Team PBKQ4PD5H3`) has an active **Apple Developer Program** membership and that `com.adityasingh.ImpulsePause` is registered in [App Store Connect](https://appstoreconnect.apple.com).
-2. Open the project in Xcode:
-   ```bash
-   xed .
-   ```
-3. In Xcode, select **Any iOS Device (arm64)** in the top scheme destination bar.
-4. Click **Product → Archive**.
-5. When Xcode Organizer opens with the completed archive:
-   - Click **Validate App** to run Apple's pre-flight binary checks.
-   - Click **Distribute App → App Store Connect → Upload**.
-6. In App Store Connect, attach the uploaded build `1.0.0 (1)`, drag in the screenshots from `docs/app-store-screenshots/`, paste the metadata above, and click **Add for Review**.

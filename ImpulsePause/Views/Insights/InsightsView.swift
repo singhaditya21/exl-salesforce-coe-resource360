@@ -16,7 +16,9 @@ struct InsightsView: View {
                 VStack(alignment: .leading, spacing: 18) {
                     heroCard(summary: summary)
 
-                    streakAndGoalCard(summary: summary)
+                    goalBucketsCard(summary: summary)
+
+                    worthItAndGuardrailCard(summary: summary)
 
                     monthlyChartCard(summary: summary)
 
@@ -46,7 +48,7 @@ struct InsightsView: View {
     }
 
     private func heroCard(summary: InsightsSummary) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 12) {
             Text("Total Saved by Waiting")
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(.secondary)
@@ -55,6 +57,15 @@ struct InsightsView: View {
                 .font(.system(size: 36, weight: .bold, design: .rounded).monospacedDigit())
                 .foregroundStyle(.teal)
                 .accessibilityIdentifier("insightsTotalSavedLabel")
+
+            HStack(spacing: 6) {
+                Image(systemName: "chart.line.uptrend.xyaxis")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(.indigo)
+                Text("Compounds to **\(PauseFormatters.currency(summary.compoundedTotalSaved, currencyCode: preferences.currencyCode, redacted: isRedacted))** in \(preferences.compoundingYears) yrs at \(Int(preferences.annualReturnRatePercent))%")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
 
             HStack(spacing: 12) {
                 metricTile(
@@ -68,9 +79,9 @@ struct InsightsView: View {
                     symbol: "shield.lefthalf.filled"
                 )
                 metricTile(
-                    title: "Mindful Buys",
-                    value: PauseFormatters.currency(summary.totalMindfulSpent, currencyCode: preferences.currencyCode, redacted: isRedacted),
-                    symbol: "checkmark.circle.fill"
+                    title: "Best Streak",
+                    value: "\(summary.longestSkipStreak) skipped",
+                    symbol: "trophy.fill"
                 )
             }
         }
@@ -81,41 +92,77 @@ struct InsightsView: View {
         )
     }
 
-    private func streakAndGoalCard(summary: InsightsSummary) -> some View {
+    private func goalBucketsCard(summary: InsightsSummary) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("Savings Goal Buckets")
+                    .font(.headline)
+                Spacer()
+                Text("\(summary.bucketAllocations.filter(\.isCompleted).count)/\(summary.bucketAllocations.count) funded")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.teal)
+            }
+
+            ForEach(summary.bucketAllocations) { alloc in
+                VStack(alignment: .leading, spacing: 5) {
+                    HStack {
+                        Label(alloc.bucket.title, systemImage: alloc.isCompleted ? "checkmark.seal.fill" : alloc.bucket.symbolName)
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(alloc.isCompleted ? .teal : .primary)
+                        Spacer()
+                        Text("\(PauseFormatters.currency(Decimal(alloc.fundedAmount), currencyCode: preferences.currencyCode, redacted: isRedacted)) / \(PauseFormatters.currency(Decimal(alloc.bucket.targetAmount), currencyCode: preferences.currencyCode, redacted: isRedacted))")
+                            .font(.caption.monospacedDigit().weight(.medium))
+                            .foregroundStyle(.secondary)
+                    }
+                    ProgressView(value: alloc.progressFraction)
+                        .tint(alloc.isCompleted ? .teal : .indigo)
+                }
+            }
+        }
+        .padding(16)
+        .background(
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .fill(Color(.secondarySystemGroupedBackground))
+        )
+    }
+
+    private func worthItAndGuardrailCard(summary: InsightsSummary) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 12) {
                 metricTile(
-                    title: "Current Streak",
-                    value: "\(summary.currentSkipStreak) skipped",
-                    symbol: "flame.fill"
+                    title: "Worth-It Score",
+                    value: summary.worthItScorePercent.map { "\($0)%" } ?? "—",
+                    symbol: "hand.thumbsup.fill"
                 )
                 metricTile(
-                    title: "Best Streak",
-                    value: "\(summary.longestSkipStreak) skipped",
-                    symbol: "trophy.fill"
+                    title: "Worth It / Regret",
+                    value: "\(summary.worthItCount) / \(summary.regrettedCount)",
+                    symbol: "sparkles"
                 )
                 metricTile(
-                    title: "Avg Urge",
-                    value: PauseFormatters.currency(summary.averageUrgePrice, currencyCode: preferences.currencyCode, redacted: isRedacted),
-                    symbol: "scalemass.fill"
+                    title: "Mindful Spend",
+                    value: PauseFormatters.currency(summary.totalMindfulSpent, currencyCode: preferences.currencyCode, redacted: isRedacted),
+                    symbol: "checkmark.circle.fill"
                 )
             }
 
-            if let goalFraction = summary.goalProgressFraction,
-               let goalPercent = summary.goalProgressPercent,
-               preferences.savingsGoalAmount > 0 {
-                VStack(alignment: .leading, spacing: 6) {
+            if let capFraction = summary.monthlyCapProgressFraction,
+               let capRemaining = summary.monthlyCapRemaining,
+               preferences.monthlyDiscretionaryCap > 0 {
+                let capTint: Color = summary.isOverMonthlyCap ? .red : (capFraction >= 0.75 ? .orange : .blue)
+                VStack(alignment: .leading, spacing: 5) {
                     HStack {
-                        Label(preferences.savingsGoalTitle, systemImage: "flag.checkered")
+                        Text("Monthly Spend Cap (\(PauseFormatters.currency(Decimal(preferences.monthlyDiscretionaryCap), currencyCode: preferences.currencyCode, redacted: isRedacted)))")
                             .font(.caption.weight(.semibold))
-                            .foregroundStyle(.primary)
                         Spacer()
-                        Text("\(goalPercent)% funded by skipped urges")
-                            .font(.caption.monospacedDigit().weight(.medium))
-                            .foregroundStyle(.teal)
+                        Text(summary.isOverMonthlyCap
+                             ? "Over cap"
+                             : "\(PauseFormatters.currency(capRemaining, currencyCode: preferences.currencyCode, redacted: isRedacted)) remaining")
+                            .font(.caption.monospacedDigit().weight(.semibold))
+                            .foregroundStyle(capTint)
                     }
-                    ProgressView(value: goalFraction)
-                        .tint(.teal)
+                    ProgressView(value: capFraction)
+                        .tint(capTint)
                 }
             }
         }
@@ -139,6 +186,7 @@ struct InsightsView: View {
                 .font(.caption2)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
+                .minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(10)

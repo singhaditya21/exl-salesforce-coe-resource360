@@ -7,27 +7,20 @@ Need help with **Impulse Pause** for iPhone? Find answers to common questions be
 ## Frequently Asked Questions
 
 ### How does the cooling-off timer work offline?
-When you pause an item, Impulse Pause records the target unlock timestamp locally on your iPhone and schedules an on-device iOS notification. Even in Airplane Mode with zero internet access, your timers and unlock reminders work normally.
+When you pause an item, Impulse Pause records the target unlock timestamp locally on your iPhone and schedules an on-device iOS notification. Even in Airplane Mode with zero internet access, your timers, interactive widgets, and reminders work normally.
 
-### How is "Hours of Work" calculated?
-Impulse Pause divides the item's price by the **After-Tax Hourly Rate** configured in **History → Settings (gear icon)**. You can type an hourly rate directly or expand **Estimate from Monthly Take-Home Pay** (based on a standard 40-hour work week).
+### How do I pause a product directly from Safari or a shopping app?
+Tap the standard iOS **Share** icon in Safari or any shopping app and choose **Impulse Pause**. Confirm the extracted title, price, and cooldown duration, then tap **Pause Item**—it syncs straight into your Pause Vault and Home Screen Widget.
 
-### What are Smart Cooldown Tiers?
-When **Smart Cooldown Tiers** is turned on, Impulse Pause automatically pre-selects a pause length proportional to the item's price:
-- **Under 50:** 24 Hours (*Quick treat*)
-- **50 – 200:** 72 Hours (*Classic rule*)
-- **200 – 500:** 7 Days (*Mid-ticket*)
-- **Above 500:** 30 Days (*Major buy*)
+### How does the In-Store Price Tag Scanner work?
+Tap **`+` (New Pause) → Scan Tag** and point your camera at a store shelf price tag. Apple's on-device Live Text OCR reads the price offline and immediately displays how many hours of your work (and 10-year compounded value) it costs.
 
-You can override the duration on any item using the quick pills (`24h`, `72h`, `7d`, `30d`) or the **Custom Duration** stepper.
+### What are Multi-Goal Savings Buckets & the 30-Day Worth-It Score?
+- **Goal Buckets:** Configure multiple named savings goals (*Freedom Buffer*, *Trip Fund*, *Dream Upgrade*) in **History → Settings**. Every skipped urge funds your buckets in priority order.
+- **30-Day Worth-It Check-In:** When you purchase an item, Impulse Pause schedules a 30-day follow-up reminder so you can mark it **Worth It** or **Regretted** in **History**, building your personal **Worth-It Score** in **Insights**.
 
-### How do I back up or transfer my data to a new iPhone?
-Open **History → Settings → Export Offline JSON Backup** and save the `.json` file to Files or AirDrop it to your new iPhone. On the new device, open **History → Settings → Restore from JSON Backup** and select the file.
-
-### Why didn't I receive an unlock notification?
-Check both:
-1. **History → Settings → Local Unlock Notifications** is toggled on inside Impulse Pause.
-2. **iOS Settings → Notifications → Impulse Pause → Allow Notifications** is enabled on your iPhone.
+### How do I back up or transfer my data via iCloud Drive?
+Open **History → Settings → Save Backup to iCloud Drive / Files** and save `ImpulsePause-Backup.json` to your iCloud Drive folder. On another device, tap **Restore from iCloud Drive / JSON** and select that file.
 
 ---
 

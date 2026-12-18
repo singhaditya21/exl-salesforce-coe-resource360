@@ -137,6 +137,38 @@ enum ResolutionStatus: String, Codable, CaseIterable, Identifiable, Sendable {
     var isResolved: Bool {
         self != .cooling
     }
+
+    var isPurchased: Bool {
+        self == .boughtMindfully || self == .boughtEarly
+    }
+}
+
+enum PurchaseReflection: String, Codable, CaseIterable, Identifiable, Sendable {
+    case worthIt
+    case regretted
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .worthIt: return "Worth It"
+        case .regretted: return "Regretted"
+        }
+    }
+
+    var symbolName: String {
+        switch self {
+        case .worthIt: return "hand.thumbsup.fill"
+        case .regretted: return "hand.thumbsdown.fill"
+        }
+    }
+
+    var tint: Color {
+        switch self {
+        case .worthIt: return .teal
+        case .regretted: return .red
+        }
+    }
 }
 
 enum ItemDisplayState: String, Equatable, Sendable {
@@ -155,4 +187,29 @@ enum ItemDisplayState: String, Equatable, Sendable {
         case .boughtEarly: return "Bought Early"
         }
     }
+}
+
+struct GoalBucket: Codable, Equatable, Identifiable, Sendable {
+    var id: UUID
+    var title: String
+    var targetAmount: Double
+    var symbolName: String
+
+    init(
+        id: UUID = UUID(),
+        title: String,
+        targetAmount: Double,
+        symbolName: String = "flag.checkered"
+    ) {
+        self.id = id
+        self.title = title
+        self.targetAmount = max(1, targetAmount)
+        self.symbolName = symbolName
+    }
+
+    static let defaultBuckets: [GoalBucket] = [
+        GoalBucket(title: "Freedom Buffer", targetAmount: 1000, symbolName: "shield.lefthalf.filled"),
+        GoalBucket(title: "Trip Fund", targetAmount: 600, symbolName: "airplane"),
+        GoalBucket(title: "Dream Upgrade", targetAmount: 400, symbolName: "sparkles")
+    ]
 }

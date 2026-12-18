@@ -22,6 +22,11 @@ struct ImpulseCardView: View {
         PauseFormatters.remainingDuration(item.remainingSeconds(at: now))
     }
 
+    private var compoundedFutureText: String {
+        let fv = preferences.compoundedFutureValue(for: item.price)
+        return "\(preferences.compoundingYears)yr: " + PauseFormatters.currency(fv, currencyCode: preferences.currencyCode, redacted: isRedacted)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .center, spacing: 12) {
@@ -66,7 +71,7 @@ struct ImpulseCardView: View {
 
                 Spacer(minLength: 6)
 
-                VStack(alignment: .trailing, spacing: 3) {
+                VStack(alignment: .trailing, spacing: 2) {
                     Text(PauseFormatters.currency(item.price, currencyCode: preferences.currencyCode, redacted: isRedacted))
                         .font(.headline.monospacedDigit())
                         .foregroundStyle(.primary)
@@ -74,6 +79,10 @@ struct ImpulseCardView: View {
                     Text(PauseFormatters.hoursSummary(preferences.workHours(for: item.price), redacted: isRedacted) + " work")
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(.secondary)
+
+                    Text(compoundedFutureText)
+                        .font(.caption2.monospacedDigit().weight(.medium))
+                        .foregroundStyle(.teal)
                 }
             }
 

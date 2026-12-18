@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		AA0000010000000000000048 /* ImpulsePauseWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = AA0000010000000000000041 /* ImpulsePauseWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		AA0000010000000000000068 /* ImpulsePauseShareExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = AA0000010000000000000061 /* ImpulsePauseShareExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -32,6 +33,13 @@
 			remoteGlobalIDString = AA0000010000000000000010;
 			remoteInfo = ImpulsePause;
 		};
+		AA0000010000000000000066 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = AA0000010000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = AA0000010000000000000060;
+			remoteInfo = ImpulsePauseShareExtension;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -42,6 +50,7 @@
 			dstSubfolderSpec = 13;
 			files = (
 				AA0000010000000000000048 /* ImpulsePauseWidgetExtension.appex in Embed Foundation Extensions */,
+				AA0000010000000000000068 /* ImpulsePauseShareExtension.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -53,6 +62,7 @@
 		AA0000010000000000000021 /* ImpulsePauseTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ImpulsePauseTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		AA0000010000000000000041 /* ImpulsePauseWidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ImpulsePauseWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		AA0000010000000000000051 /* ImpulsePauseUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ImpulsePauseUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		AA0000010000000000000061 /* ImpulsePauseShareExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ImpulsePauseShareExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -74,6 +84,11 @@
 		AA0000010000000000000007 /* ImpulsePauseUITests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = ImpulsePauseUITests;
+			sourceTree = "<group>";
+		};
+		AA0000010000000000000008 /* ImpulsePauseShare */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = ImpulsePauseShare;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -107,6 +122,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		AA0000010000000000000063 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -115,6 +137,7 @@
 			children = (
 				AA0000010000000000000004 /* ImpulsePause */,
 				AA0000010000000000000006 /* ImpulsePauseWidget */,
+				AA0000010000000000000008 /* ImpulsePauseShare */,
 				AA0000010000000000000005 /* ImpulsePauseTests */,
 				AA0000010000000000000007 /* ImpulsePauseUITests */,
 				AA0000010000000000000003 /* Products */,
@@ -126,6 +149,7 @@
 			children = (
 				AA0000010000000000000011 /* ImpulsePause.app */,
 				AA0000010000000000000041 /* ImpulsePauseWidgetExtension.appex */,
+				AA0000010000000000000061 /* ImpulsePauseShareExtension.appex */,
 				AA0000010000000000000021 /* ImpulsePauseTests.xctest */,
 				AA0000010000000000000051 /* ImpulsePauseUITests.xctest */,
 			);
@@ -148,6 +172,7 @@
 			);
 			dependencies = (
 				AA0000010000000000000045 /* PBXTargetDependency */,
+				AA0000010000000000000065 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				AA0000010000000000000004 /* ImpulsePause */,
@@ -227,6 +252,28 @@
 			productReference = AA0000010000000000000051 /* ImpulsePauseUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
+		AA0000010000000000000060 /* ImpulsePauseShareExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AA0000010000000000000069 /* Build configuration list for PBXNativeTarget "ImpulsePauseShareExtension" */;
+			buildPhases = (
+				AA0000010000000000000062 /* Sources */,
+				AA0000010000000000000063 /* Frameworks */,
+				AA0000010000000000000064 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				AA0000010000000000000008 /* ImpulsePauseShare */,
+			);
+			name = ImpulsePauseShareExtension;
+			packageProductDependencies = (
+			);
+			productName = ImpulsePauseShareExtension;
+			productReference = AA0000010000000000000061 /* ImpulsePauseShareExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -251,6 +298,9 @@
 						CreatedOnToolsVersion = 16.0;
 						TestTargetID = AA0000010000000000000010;
 					};
+					AA0000010000000000000060 = {
+						CreatedOnToolsVersion = 16.0;
+					};
 				};
 			};
 			buildConfigurationList = AA0000010000000000000030 /* Build configuration list for PBXProject "ImpulsePause" */;
@@ -269,6 +319,7 @@
 			targets = (
 				AA0000010000000000000010 /* ImpulsePause */,
 				AA0000010000000000000040 /* ImpulsePauseWidgetExtension */,
+				AA0000010000000000000060 /* ImpulsePauseShareExtension */,
 				AA0000010000000000000020 /* ImpulsePauseTests */,
 				AA0000010000000000000050 /* ImpulsePauseUITests */,
 			);
@@ -298,6 +349,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		AA0000010000000000000054 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AA0000010000000000000064 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -335,6 +393,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		AA0000010000000000000062 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -352,6 +417,11 @@
 			isa = PBXTargetDependency;
 			target = AA0000010000000000000010 /* ImpulsePause */;
 			targetProxy = AA0000010000000000000059 /* PBXContainerItemProxy */;
+		};
+		AA0000010000000000000065 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = AA0000010000000000000060 /* ImpulsePauseShareExtension */;
+			targetProxy = AA0000010000000000000066 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -487,6 +557,8 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Config/ImpulsePause-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Impulse Pause";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Scan physical store price tags on-device to see work-hours cost—no photos or text leave your iPhone.";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "Unlock your Impulse Pause Vault and savings insights.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Attach an optional photo of the item you are pausing—stored 100% locally on your iPhone.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -496,7 +568,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.0;
+				MARKETING_VERSION = 1.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.adityasingh.ImpulsePause;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -519,6 +591,8 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Config/ImpulsePause-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Impulse Pause";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Scan physical store price tags on-device to see work-hours cost—no photos or text leave your iPhone.";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "Unlock your Impulse Pause Vault and savings insights.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Attach an optional photo of the item you are pausing—stored 100% locally on your iPhone.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -528,7 +602,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.0;
+				MARKETING_VERSION = 1.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.adityasingh.ImpulsePause;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -548,7 +622,7 @@
 				DEVELOPMENT_TEAM = PBKQ4PD5H3;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.0.0;
+				MARKETING_VERSION = 1.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.adityasingh.ImpulsePauseTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -569,7 +643,7 @@
 				DEVELOPMENT_TEAM = PBKQ4PD5H3;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.0.0;
+				MARKETING_VERSION = 1.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.adityasingh.ImpulsePauseTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -598,7 +672,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.0.0;
+				MARKETING_VERSION = 1.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.adityasingh.ImpulsePause.Widget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -627,7 +701,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.0.0;
+				MARKETING_VERSION = 1.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.adityasingh.ImpulsePause.Widget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -647,7 +721,7 @@
 				DEVELOPMENT_TEAM = PBKQ4PD5H3;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.0.0;
+				MARKETING_VERSION = 1.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.adityasingh.ImpulsePauseUITests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -667,7 +741,7 @@
 				DEVELOPMENT_TEAM = PBKQ4PD5H3;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.0.0;
+				MARKETING_VERSION = 1.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.adityasingh.ImpulsePauseUITests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -676,6 +750,64 @@
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = 1;
 				TEST_TARGET_NAME = ImpulsePause;
+			};
+			name = Release;
+		};
+		AA000001000000000000006A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Config/ImpulsePause.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = PBKQ4PD5H3;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/ImpulsePauseShare-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Impulse Pause";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.adityasingh.ImpulsePause.Share;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		AA000001000000000000006B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Config/ImpulsePause.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = PBKQ4PD5H3;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/ImpulsePauseShare-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Impulse Pause";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.adityasingh.ImpulsePause.Share;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Release;
 		};
@@ -723,6 +855,15 @@
 			buildConfigurations = (
 				AA0000010000000000000057 /* Debug */,
 				AA0000010000000000000058 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AA0000010000000000000069 /* Build configuration list for PBXNativeTarget "ImpulsePauseShareExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AA000001000000000000006A /* Debug */,
+				AA000001000000000000006B /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

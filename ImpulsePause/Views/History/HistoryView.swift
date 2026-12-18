@@ -77,6 +77,25 @@ struct HistoryView: View {
                                 historyRow(for: item)
                             }
                             .buttonStyle(.plain)
+                            .contextMenu {
+                                if item.status.isPurchased {
+                                    Button {
+                                        ratePurchase(item, as: .worthIt)
+                                    } label: {
+                                        Label("Mark Worth It", systemImage: "hand.thumbsup.fill")
+                                    }
+                                    Button {
+                                        ratePurchase(item, as: .regretted)
+                                    } label: {
+                                        Label("Mark Regretted", systemImage: "hand.thumbsdown.fill")
+                                    }
+                                }
+                                Button {
+                                    reopen(item)
+                                } label: {
+                                    Label("Re-pause Item", systemImage: "arrow.uturn.backward")
+                                }
+                            }
                             .swipeActions(edge: .leading, allowsFullSwipe: true) {
                                 Button {
                                     reopen(item)
@@ -87,6 +106,7 @@ struct HistoryView: View {
                             }
                             .swipeActions(edge: .trailing) {
                                 Button(role: .destructive) {
+                                    LocalNotificationScheduler.shared.cancelReflectionNotification(for: item.id)
                                     modelContext.delete(item)
                                     try? modelContext.save()
                                 } label: {
@@ -106,6 +126,7 @@ struct HistoryView: View {
                     } label: {
                         Label("Settings", systemImage: "gearshape.fill")
                     }
+                    .accessibilityIdentifier("openSettingsButton")
                 }
             }
             .sheet(item: $selectedItem) { item in
@@ -134,9 +155,17 @@ struct HistoryView: View {
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.primary)
 
-                Text("\((item.resolvedAt ?? item.createdAt).formatted(date: .abbreviated, time: .omitted)) · \(item.trigger.title)")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                HStack(spacing: 5) {
+                    Text("\((item.resolvedAt ?? item.createdAt).formatted(date: .abbreviated, time: .omitted)) · \(item.trigger.title)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+
+                    if let reflection = item.purchaseReflection {
+                        Label(reflection.title, systemImage: reflection.symbolName)
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(reflection.tint)
+                    }
+                }
             }
 
             Spacer()
@@ -166,8 +195,15 @@ struct HistoryView: View {
         }
     }
 
+    private func ratePurchase(_ item: ImpulseItem, as reflection: PurchaseReflection) {
+        item.recordReflection(reflection)
+        LocalNotificationScheduler.shared.cancelReflectionNotification(for: item.id)
+        try? modelContext.save()
+    }
+
     private func reopen(_ item: ImpulseItem) {
         item.reopen(durationHours: preferences.defaultDurationHours)
+        LocalNotificationScheduler.shared.cancelReflectionNotification(for: item.id)
         try? modelContext.save()
         Task {
             await LocalNotificationScheduler.shared.scheduleUnlockNotification(
