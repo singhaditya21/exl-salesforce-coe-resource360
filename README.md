@@ -18,7 +18,9 @@
 - `ImpulsePauseWidget/` — `WidgetKit` Home Screen & Lock Screen extension
 - `ImpulsePauseTests/` — Domain, persistence, backup-restore, and widget-sync unit tests
 - `ImpulsePauseUITests/` — End-to-end `XCUITest` UI automation suite
-- `Config/` — App Group entitlements, URL scheme `Info.plist`, and Widget extension `Info.plist`
+- `Config/` — App Group entitlements, URL scheme & Export Compliance `Info.plist`, Widget extension `Info.plist`, and `ExportOptions-AppStore.plist`
+- `docs/app-store-screenshots/` — Opaque `1206×2622` App Store Connect iPhone screenshots
+- [PRIVACY_POLICY.md](PRIVACY_POLICY.md), [SUPPORT.md](SUPPORT.md), and [APP_STORE_SUBMISSION.md](APP_STORE_SUBMISSION.md) — Public App Store Connect policy/support pages and submission metadata kit
 
 ## Build & Run
 

@@ -1,0 +1,51 @@
+name: iOS Build & Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    name: Build & Unit Test (macOS / Xcode)
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Show Xcode & Swift versions
+        run: |
+          xcodebuild -version
+          swift --version
+
+      - name: Build Release for iOS Simulator (Code Signing Disabled for CI)
+        run: |
+          xcodebuild -project ImpulsePause.xcodeproj \
+            -scheme ImpulsePause \
+            -configuration Release \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Run Unit Tests on Available iPhone Simulator
+        run: |
+          SIM_ID=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          data = json.load(sys.stdin)
+          for runtime, devices in sorted(data.get('devices', {}).items(), reverse=True):
+              if 'iOS' not in runtime:
+                  continue
+              for d in devices:
+                  if d.get('isAvailable') and 'iPhone' in d.get('name', ''):
+                      print(d['udid'])
+                      sys.exit(0)
+          ")
+          echo "Selected Simulator UDID: $SIM_ID"
+          xcodebuild -project ImpulsePause.xcodeproj \
+            -scheme ImpulsePause \
+            -destination "platform=iOS Simulator,id=$SIM_ID" \
+            -only-testing:ImpulsePauseTests \
+            -parallel-testing-enabled NO \
+            test

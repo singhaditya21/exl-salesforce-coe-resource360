@@ -168,6 +168,46 @@ struct SettingsSheet: View {
                 } footer: {
                     Text("Impulse Pause makes zero network connections. All data stays in SwiftData on this device.")
                 }
+
+                Section("About & Privacy") {
+                    NavigationLink {
+                        ScrollView {
+                            VStack(alignment: .leading, spacing: 14) {
+                                Label("100% On-Device Privacy Guarantee", systemImage: "lock.shield.fill")
+                                    .font(.headline)
+                                    .foregroundStyle(.teal)
+
+                                Text("Impulse Pause is engineered to function completely offline. It contains no user accounts, no cloud servers, no advertising SDKs, and no analytics trackers.")
+                                    .font(.subheadline)
+
+                                Text("• Data Storage: Your paused items, notes, optional photos, hourly rate, and savings goals are stored solely on your iPhone using Apple SwiftData and UserDefaults (shared locally with the Home/Lock Screen Widget via an on-device App Group).")
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+
+                                Text("• Permissions: Photo library access is used only when you explicitly choose a photo for an item. Local notification permission is used solely to alert you on-device when a cooling-off timer finishes.")
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+
+                                Text("• Deletion & Control: You can export your data to a local JSON file or permanently erase all records at any time from Settings, or by deleting the app.")
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                            }
+                            .padding(20)
+                        }
+                        .navigationTitle("Privacy Policy")
+                        .navigationBarTitleDisplayMode(.inline)
+                    } label: {
+                        Label("Privacy Policy (Zero Data Collected)", systemImage: "hand.raised.fill")
+                    }
+
+                    HStack {
+                        Text("Version")
+                        Spacer()
+                        Text("\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0") (\(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"))")
+                            .font(.subheadline.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                    }
+                }
             }
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
