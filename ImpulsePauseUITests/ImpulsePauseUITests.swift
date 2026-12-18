@@ -45,6 +45,22 @@ final class ImpulsePauseUITests: XCTestCase {
 
         // 4. Verify scanned item ("Portable Bluetooth Speaker") appears in Pause Vault
         XCTAssertTrue(app.staticTexts["Portable Bluetooth Speaker"].waitForExistence(timeout: 5))
+
+        // 5. Test 30-Minute In-Store Walk-Away timer flow
+        let walkAwayToolbar = app.buttons["walkAwayToolbarButton"]
+        XCTAssertTrue(walkAwayToolbar.waitForExistence(timeout: 4))
+        walkAwayToolbar.tap()
+
+        let walkPrice = app.textFields["walkAwayPriceField"]
+        XCTAssertTrue(walkPrice.waitForExistence(timeout: 4))
+        walkPrice.tap()
+        walkPrice.typeText("85")
+
+        let startWalkBtn = app.buttons["startWalkAwayButton"]
+        XCTAssertTrue(startWalkBtn.isEnabled)
+        startWalkBtn.tap()
+
+        XCTAssertTrue(app.staticTexts["In-Store Temptation"].waitForExistence(timeout: 5))
     }
 
     @MainActor
@@ -70,12 +86,17 @@ final class ImpulsePauseUITests: XCTestCase {
         XCTAssertTrue(totalSaved.label.contains("584"), "Expected 584 after banking via Reality Check, got: \(totalSaved.label)")
         XCTAssertTrue(app.staticTexts["Savings Goal Buckets"].waitForExistence(timeout: 4))
 
-        // 4. Navigate to History and open Settings
+        // 4. Navigate to History, open Settings, and verify StoreKit 2 Tip Jar sheet
         app.tabBars.buttons["History"].tap()
         XCTAssertTrue(app.staticTexts["Mechanical Keycap Set"].waitForExistence(timeout: 5))
         let settingsBtn = app.buttons["openSettingsButton"]
         XCTAssertTrue(settingsBtn.waitForExistence(timeout: 4))
         settingsBtn.tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 4))
+
+        let tipJarBtn = app.buttons["openTipJarButton"]
+        XCTAssertTrue(tipJarBtn.waitForExistence(timeout: 4))
+        tipJarBtn.tap()
+        XCTAssertTrue(app.buttons["restorePurchasesButton"].waitForExistence(timeout: 5))
     }
 }

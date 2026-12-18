@@ -19,5 +19,7 @@
 	<false/>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.finance</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 </dict>
 </plist>

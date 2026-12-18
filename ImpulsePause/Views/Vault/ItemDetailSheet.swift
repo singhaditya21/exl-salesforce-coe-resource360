@@ -1,3 +1,4 @@
+import StoreKit
 import SwiftData
 import SwiftUI
 import UIKit
@@ -5,6 +6,8 @@ import UIKit
 struct ItemDetailSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.requestReview) private var requestReview
+    @Query private var allItems: [ImpulseItem]
 
     let item: ImpulseItem
     let preferences: PausePreferences
@@ -167,6 +170,19 @@ struct ItemDetailSheet: View {
                 Label(PauseFormatters.remainingDuration(item.remainingSeconds(at: now)), systemImage: "timer")
                     .font(.subheadline.monospacedDigit().weight(.semibold))
                     .foregroundStyle(.teal)
+
+                if item.remainingSeconds(at: now) <= 8 * 3600 {
+                    Button {
+                        Task {
+                            await WalkAwayLiveActivityManager.shared.startWalkAway(for: item, preferences: preferences)
+                        }
+                    } label: {
+                        Label("Pin to Dynamic Island", systemImage: "figure.walk.motion")
+                            .font(.caption.weight(.semibold))
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(.teal)
+                }
             }
         }
         .frame(maxWidth: .infinity)
@@ -341,6 +357,16 @@ struct ItemDetailSheet: View {
         LocalNotificationScheduler.shared.cancelReflectionNotification(for: item.id)
         try? modelContext.save()
         onBankedSavings()
+
+        let skippedTotal = allItems.filter { $0.status == .skipped }.count
+        if ReviewPromptPolicy.shouldRequestReview(totalSkippedCount: skippedTotal, now: now) {
+            ReviewPromptPolicy.recordPromptShown(milestone: skippedTotal, now: now)
+            requestReview()
+        }
+
+        Task {
+            await WalkAwayLiveActivityManager.shared.endWalkAway(for: item.id, finalNote: "Skipped & saved!")
+        }
         dismiss()
     }
 
@@ -349,6 +375,7 @@ struct ItemDetailSheet: View {
         LocalNotificationScheduler.shared.cancelNotification(for: item.id)
         try? modelContext.save()
         Task {
+            await WalkAwayLiveActivityManager.shared.endWalkAway(for: item.id, finalNote: "Decision recorded")
             await LocalNotificationScheduler.shared.schedulePostPurchaseReflection(
                 for: item,
                 enabled: preferences.notificationsEnabled

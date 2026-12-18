@@ -1,7 +1,21 @@
+import ActivityKit
 import AppIntents
 import Foundation
 import SwiftUI
 import WidgetKit
+
+struct WalkAwayActivityAttributes: ActivityAttributes {
+    public struct ContentState: Codable, Hashable, Sendable {
+        var startedAt: Date
+        var targetUnlockAt: Date
+        var statusNote: String
+    }
+
+    var itemIDString: String
+    var itemTitle: String
+    var formattedPrice: String
+    var formattedWorkHours: String
+}
 
 struct WidgetActiveItemPayload: Codable, Equatable, Identifiable, Sendable {
     let id: UUID
@@ -101,7 +115,6 @@ struct WidgetVaultPayload: Codable, Equatable, Sendable {
     }
 }
 
-// Shared inbox structures matching SharedInboxStore in main app
 private struct WidgetPendingSharedImpulse: Codable, Sendable {
     let id: UUID
     let title: String
@@ -463,7 +476,6 @@ struct ImpulsePauseWidgetView: View {
     }
 }
 
-@main
 struct ImpulsePauseWidget: Widget {
     let kind: String = "ImpulsePauseWidget"
 
@@ -474,5 +486,125 @@ struct ImpulsePauseWidget: Widget {
         .configurationDisplayName("Impulse Pause")
         .description("Track total savings and act on ready items right on your Home or Lock Screen.")
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular])
+    }
+}
+
+struct WalkAwayLiveActivityWidget: Widget {
+    var body: some WidgetConfiguration {
+        ActivityConfiguration(for: WalkAwayActivityAttributes.self) { context in
+            // Lock Screen / Banner Live Activity UI
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Label("IN-STORE WALK-AWAY", systemImage: "figure.walk.motion")
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(.teal)
+                    Spacer()
+                    Text("\(context.attributes.formattedPrice) · \(context.attributes.formattedWorkHours)")
+                        .font(.caption.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(.secondary)
+                }
+
+                HStack(alignment: .firstTextBaseline) {
+                    Text(context.attributes.itemTitle)
+                        .font(.headline)
+                        .lineLimit(1)
+
+                    Spacer()
+
+                    if context.state.targetUnlockAt > .now {
+                        Text(timerInterval: context.state.startedAt...context.state.targetUnlockAt, countsDown: true)
+                            .font(.title3.bold().monospacedDigit())
+                            .foregroundStyle(.teal)
+                    } else {
+                        Text("Ready")
+                            .font(.subheadline.bold())
+                            .foregroundStyle(.orange)
+                    }
+                }
+
+                if context.state.targetUnlockAt > context.state.startedAt {
+                    ProgressView(
+                        timerInterval: context.state.startedAt...context.state.targetUnlockAt,
+                        countsDown: true
+                    ) {
+                        EmptyView()
+                    } currentValueLabel: {
+                        EmptyView()
+                    }
+                    .tint(.teal)
+                }
+            }
+            .padding(16)
+            .widgetURL(URL(string: "impulsepause://vault"))
+            .activityBackgroundTint(Color(.secondarySystemBackground))
+        } dynamicIsland: { context in
+            DynamicIsland {
+                DynamicIslandExpandedRegion(.leading) {
+                    Label("Walk-Away", systemImage: "figure.walk.motion")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(.teal)
+                }
+                DynamicIslandExpandedRegion(.trailing) {
+                    Text(context.attributes.formattedPrice)
+                        .font(.subheadline.bold().monospacedDigit())
+                }
+                DynamicIslandExpandedRegion(.center) {
+                    Text(context.attributes.itemTitle)
+                        .font(.subheadline.weight(.semibold))
+                        .lineLimit(1)
+                }
+                DynamicIslandExpandedRegion(.bottom) {
+                    VStack(spacing: 6) {
+                        HStack {
+                            Text(context.attributes.formattedWorkHours)
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                            Spacer()
+                            if context.state.targetUnlockAt > .now {
+                                Text(timerInterval: context.state.startedAt...context.state.targetUnlockAt, countsDown: true)
+                                    .font(.caption.bold().monospacedDigit())
+                                    .foregroundStyle(.teal)
+                            }
+                        }
+                        if context.state.targetUnlockAt > context.state.startedAt {
+                            ProgressView(
+                                timerInterval: context.state.startedAt...context.state.targetUnlockAt,
+                                countsDown: true
+                            ) {
+                                EmptyView()
+                            } currentValueLabel: {
+                                EmptyView()
+                            }
+                            .tint(.teal)
+                        }
+                    }
+                }
+            } compactLeading: {
+                Image(systemName: "figure.walk")
+                    .foregroundStyle(.teal)
+            } compactTrailing: {
+                if context.state.targetUnlockAt > .now {
+                    Text(timerInterval: context.state.startedAt...context.state.targetUnlockAt, countsDown: true)
+                        .font(.caption2.bold().monospacedDigit())
+                        .foregroundStyle(.teal)
+                        .frame(maxWidth: 48)
+                } else {
+                    Image(systemName: "bell.badge.fill")
+                        .foregroundStyle(.orange)
+                }
+            } minimal: {
+                Image(systemName: "figure.walk")
+                    .foregroundStyle(.teal)
+            }
+            .widgetURL(URL(string: "impulsepause://vault"))
+        }
+    }
+}
+
+@main
+struct ImpulsePauseWidgetBundle: WidgetBundle {
+    var body: some Widget {
+        ImpulsePauseWidget()
+        WalkAwayLiveActivityWidget()
     }
 }

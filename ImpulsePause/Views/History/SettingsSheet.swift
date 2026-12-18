@@ -31,6 +31,7 @@ struct SettingsSheet: View {
     @State private var newBucketTargetText: String = ""
     @State private var showingExporter = false
     @State private var showingImporter = false
+    @State private var showingTipJar = false
     @State private var importResultMessage: String?
     @State private var showingImportAlert = false
     @State private var showingClearConfirmation = false
@@ -61,6 +62,30 @@ struct SettingsSheet: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    Button {
+                        showingTipJar = true
+                    } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: SupporterStore.shared.hasLifetimeSupporterBadge ? "crown.fill" : "heart.fill")
+                                .foregroundStyle(SupporterStore.shared.hasLifetimeSupporterBadge ? .orange : .teal)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(SupporterStore.shared.hasLifetimeSupporterBadge ? "Lifetime Indie Supporter" : "Indie Tip Jar & Supporter Badge")
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(.primary)
+                                Text("100% of features are free forever · Support ad-free offline software")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.tertiary)
+                        }
+                    }
+                    .accessibilityIdentifier("openTipJarButton")
+                }
+
                 Section {
                     Picker("Currency", selection: $currencyCode) {
                         ForEach(PausePreferences.supportedCurrencies, id: \.self) { code in
@@ -283,6 +308,9 @@ struct SettingsSheet: View {
                     ? PausePreferences.decodeBuckets("", fallbackTitle: savingsGoalTitle, fallbackAmount: savingsGoalAmount)
                     : PausePreferences.decodeBuckets(goalBucketsJSON, fallbackTitle: savingsGoalTitle, fallbackAmount: savingsGoalAmount)
             }
+            .sheet(isPresented: $showingTipJar) {
+                SupporterTipJarSheet()
+            }
             .fileExporter(
                 isPresented: $showingExporter,
                 document: ImpulseBackupFileDocument(document: backupDocument),
@@ -317,6 +345,9 @@ struct SettingsSheet: View {
             ) {
                 Button("Erase Everything", role: .destructive) {
                     LocalNotificationScheduler.shared.cancelAllNotifications()
+                    Task {
+                        await WalkAwayLiveActivityManager.shared.endAllWalkAways()
+                    }
                     for item in items {
                         modelContext.delete(item)
                     }

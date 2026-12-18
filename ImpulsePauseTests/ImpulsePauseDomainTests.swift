@@ -208,4 +208,48 @@ final class ImpulsePauseDomainTests: XCTestCase {
         XCTAssertEqual(restored?.sourceURLString, "https://example.com/watch")
         XCTAssertEqual(restored?.purchaseReflection, .worthIt)
     }
+
+    @MainActor
+    func testSmartReviewPromptPolicyWalkAwayTimerAndSupporterStore() {
+        let suiteName = "ImpulsePauseReviewTests"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defaults.removePersistentDomain(forName: suiteName)
+
+        let dayZero = Date(timeIntervalSince1970: 1_760_000_000)
+
+        XCTAssertFalse(ReviewPromptPolicy.shouldRequestReview(totalSkippedCount: 1, now: dayZero, defaults: defaults))
+        XCTAssertFalse(ReviewPromptPolicy.shouldRequestReview(totalSkippedCount: 2, now: dayZero, defaults: defaults))
+        XCTAssertTrue(ReviewPromptPolicy.shouldRequestReview(totalSkippedCount: 3, now: dayZero, defaults: defaults))
+
+        ReviewPromptPolicy.recordPromptShown(milestone: 3, now: dayZero, defaults: defaults)
+        XCTAssertFalse(ReviewPromptPolicy.shouldRequestReview(totalSkippedCount: 3, now: dayZero, defaults: defaults))
+
+        // Milestone 10 reached after only 15 days -> throttled by 90-day cooldown
+        let day15 = dayZero.addingTimeInterval(15 * 86_400)
+        XCTAssertFalse(ReviewPromptPolicy.shouldRequestReview(totalSkippedCount: 10, now: day15, defaults: defaults))
+
+        // Milestone 10 reached after 95 days -> allowed
+        let day95 = dayZero.addingTimeInterval(95 * 86_400)
+        XCTAssertTrue(ReviewPromptPolicy.shouldRequestReview(totalSkippedCount: 10, now: day95, defaults: defaults))
+
+        // 30-Minute Walk-Away item precision check
+        let walkStart = Date(timeIntervalSince1970: 1_760_100_000)
+        let walkItem = ImpulseItem(
+            title: "In-Store Temptation",
+            price: 85,
+            category: .apparel,
+            trigger: .saleFomo,
+            createdAt: walkStart,
+            durationHours: 1,
+            customTargetUnlockAt: walkStart.addingTimeInterval(30 * 60)
+        )
+        XCTAssertEqual(walkItem.remainingSeconds(at: walkStart.addingTimeInterval(15 * 60)), 900, accuracy: 0.1)
+        XCTAssertEqual(walkItem.progressFraction(at: walkStart.addingTimeInterval(15 * 60)), 0.5, accuracy: 0.001)
+        XCTAssertTrue(walkItem.isReadyToDecide(at: walkStart.addingTimeInterval(30 * 60)))
+
+        // StoreKit 2 SupporterStore initialization check
+        let store = SupporterStore(defaults: defaults, startListener: false)
+        XCTAssertFalse(store.hasLifetimeSupporterBadge)
+        XCTAssertEqual(SupporterStore.ProductID.all.count, 3)
+    }
 }

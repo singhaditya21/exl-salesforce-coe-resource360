@@ -1,0 +1,68 @@
+{
+  "identifier" : "A1B2C3D4-E5F6-4789-9012-3456789ABCDE",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+    {
+      "displayPrice" : "1.99",
+      "familyShareable" : false,
+      "internalID" : "1001",
+      "localizations" : [
+        {
+          "description" : "Send a small coffee tip to support 100% offline, ad-free development.",
+          "displayName" : "Coffee Tip",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.adityasingh.ImpulsePause.tip.coffee",
+      "referenceName" : "Coffee Tip",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "4.99",
+      "familyShareable" : true,
+      "internalID" : "1002",
+      "localizations" : [
+        {
+          "description" : "Unlock the permanent Supporter Badge and support independent offline software.",
+          "displayName" : "Lifetime Indie Supporter",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.adityasingh.ImpulsePause.supporter.lifetime",
+      "referenceName" : "Lifetime Indie Supporter",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "9.99",
+      "familyShareable" : false,
+      "internalID" : "1003",
+      "localizations" : [
+        {
+          "description" : "Celebrate a big skipped purchase by tipping the developer.",
+          "displayName" : "Generous Restraint Tip",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.adityasingh.ImpulsePause.tip.boost",
+      "referenceName" : "Generous Restraint Tip",
+      "type" : "Consumable"
+    }
+  ],
+  "settings" : {
+    "_failTransactionsEnabled" : false,
+    "_locale" : "en_US",
+    "_storefront" : "USA",
+    "_storeKitErrors" : [
+
+    ]
+  },
+  "subscriptionGroups" : [
+
+  ],
+  "version" : {
+    "major" : 3,
+    "minor" : 0
+  }
+}

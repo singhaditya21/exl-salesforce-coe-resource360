@@ -70,6 +70,9 @@
          BlueprintName = "ImpulsePause"
          ReferencedContainer = "container:ImpulsePause.xcodeproj">
       </BuildableReference>
+      <StoreKitConfigurationFileReference
+         identifier = "../../Config/ImpulsePause.storekit">
+      </StoreKitConfigurationFileReference>
    </LaunchAction>
    <ProfileAction
       buildConfiguration = "Release"

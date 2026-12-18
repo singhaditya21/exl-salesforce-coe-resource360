@@ -1,8 +1,10 @@
+import StoreKit
 import SwiftData
 import SwiftUI
 
 struct VaultView: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.requestReview) private var requestReview
     @Query(sort: \ImpulseItem.targetUnlockAt, order: .forward) private var allItems: [ImpulseItem]
 
     let preferences: PausePreferences
@@ -19,6 +21,7 @@ struct VaultView: View {
 
     @State private var sortOrder: VaultSortOrder = .soonest
     @State private var showingNewPause = false
+    @State private var showingWalkAway = false
     @State private var selectedItem: ImpulseItem?
     @State private var realityCheckItem: ImpulseItem?
     @State private var bankedHapticTrigger = 0
@@ -132,7 +135,15 @@ struct VaultView: View {
                     .accessibilityLabel("Sort active pauses")
                 }
 
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    Button {
+                        showingWalkAway = true
+                    } label: {
+                        Image(systemName: "figure.walk.circle")
+                    }
+                    .accessibilityLabel("30-Minute Store Walk-Away")
+                    .accessibilityIdentifier("walkAwayToolbarButton")
+
                     Button {
                         showingNewPause = true
                     } label: {
@@ -150,6 +161,9 @@ struct VaultView: View {
             }
             .sheet(isPresented: $showingNewPause) {
                 NewPauseSheet(preferences: preferences)
+            }
+            .sheet(isPresented: $showingWalkAway) {
+                WalkAwayQuickSheet(preferences: preferences)
             }
             .sheet(item: $selectedItem) { item in
                 ItemDetailSheet(
@@ -202,6 +216,9 @@ struct VaultView: View {
                 Spacer()
 
                 VStack(alignment: .trailing, spacing: 6) {
+                    if SupporterStore.shared.hasLifetimeSupporterBadge {
+                        statPill(title: "Supporter", value: "★ Indie")
+                    }
                     statPill(title: "Lifetime", value: PauseFormatters.currency(summary.totalSaved, currencyCode: preferences.currencyCode, redacted: isRedacted))
                     if summary.currentSkipStreak > 0 {
                         statPill(title: "Streak", value: "\(summary.currentSkipStreak) skipped")
@@ -284,17 +301,31 @@ struct VaultView: View {
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 8)
 
-            Button {
-                showingNewPause = true
-            } label: {
-                Label("Pause an Impulse", systemImage: "plus")
-                    .font(.subheadline.weight(.semibold))
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 4)
+            HStack(spacing: 10) {
+                Button {
+                    showingNewPause = true
+                } label: {
+                    Label("Pause an Impulse", systemImage: "plus")
+                        .font(.subheadline.weight(.semibold))
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 4)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(.teal)
+                .accessibilityIdentifier("emptyAddPauseButton")
+
+                Button {
+                    showingWalkAway = true
+                } label: {
+                    Label("30m Walk-Away", systemImage: "figure.walk")
+                        .font(.subheadline.weight(.medium))
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                }
+                .buttonStyle(.bordered)
+                .tint(.teal)
+                .accessibilityIdentifier("emptyWalkAwayButton")
             }
-            .buttonStyle(.borderedProminent)
-            .tint(.teal)
-            .accessibilityIdentifier("emptyAddPauseButton")
 
             if allItems.isEmpty {
                 Button("Load Sample Items to Explore") {
@@ -329,6 +360,16 @@ struct VaultView: View {
         LocalNotificationScheduler.shared.cancelReflectionNotification(for: item.id)
         try? modelContext.save()
         bankedHapticTrigger += 1
+
+        let skippedTotal = allItems.filter { $0.status == .skipped }.count
+        if ReviewPromptPolicy.shouldRequestReview(totalSkippedCount: skippedTotal, now: now) {
+            ReviewPromptPolicy.recordPromptShown(milestone: skippedTotal, now: now)
+            requestReview()
+        }
+
+        Task {
+            await WalkAwayLiveActivityManager.shared.endWalkAway(for: item.id, finalNote: "Skipped & saved!")
+        }
     }
 
     private func buyItem(_ item: ImpulseItem, at now: Date) {
@@ -336,6 +377,7 @@ struct VaultView: View {
         LocalNotificationScheduler.shared.cancelNotification(for: item.id)
         try? modelContext.save()
         Task {
+            await WalkAwayLiveActivityManager.shared.endWalkAway(for: item.id, finalNote: "Decision recorded")
             await LocalNotificationScheduler.shared.schedulePostPurchaseReflection(
                 for: item,
                 enabled: preferences.notificationsEnabled

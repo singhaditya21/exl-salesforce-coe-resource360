@@ -20,7 +20,8 @@ All information you enter into Impulse Pause—including item names, prices, not
 - **Camera (`VisionKit` Live Text):** Used strictly on-device when you tap **Scan Tag** to recognize prices on physical store tags. No camera images or recognized text ever leave your iPhone.
 - **Photo Library (`PhotosPicker`):** Accessed only when you explicitly choose to attach a photo to a paused item. Selected photos remain stored strictly on your device.
 - **Face ID / Passcode (`LocalAuthentication`):** If enabled in Settings, biometric authentication is evaluated purely by the iOS operating system on-device. Impulse Pause never accesses biometric data.
-- **Local Notifications (`UserNotifications`):** If enabled by you, local timers are scheduled purely on-device by iOS to notify you when a cooling-off window completes or for 30-day post-purchase check-ins. No push notification servers or device tokens are used.
+- **Local Notifications & Live Activities (`UserNotifications` / `ActivityKit`):** Local timers and Dynamic Island Walk-Away Live Activities run purely on-device (`pushType: nil`) without push notification servers or device tokens.
+- **In-App Purchases (`StoreKit 2`):** Optional tips or Supporter Badge unlocks are processed directly by Apple's App Store using `StoreKit 2`; the developer never receives your payment details.
 
 ## 3. Data Export, iCloud Drive & Deletion
 
