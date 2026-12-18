@@ -172,7 +172,7 @@ final class ShareCaptureViewModel {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
         if let out = try? encoder.encode(envelope) {
-            try? out.write(to: fileURL, options: .atomic)
+            try? out.write(to: fileURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
         }
         WidgetCenter.shared.reloadAllTimelines()
     }

@@ -4,6 +4,20 @@ import SwiftData
 import SwiftUI
 import UniformTypeIdentifiers
 
+enum BackupRestoreError: LocalizedError, Equatable {
+    case payloadTooLarge(maxBytes: Int)
+    case tooManyItems(maxItems: Int)
+
+    var errorDescription: String? {
+        switch self {
+        case let .payloadTooLarge(maxBytes):
+            return "Backup file exceeds the \(maxBytes / 1_000_000) MB safety limit."
+        case let .tooManyItems(maxItems):
+            return "Backup file exceeds the \(maxItems)-item safety limit."
+        }
+    }
+}
+
 struct ImpulseItemExportRecord: Codable, Equatable, Sendable {
     let id: UUID
     let title: String
@@ -20,6 +34,40 @@ struct ImpulseItemExportRecord: Codable, Equatable, Sendable {
     let sourceURLString: String?
     let purchaseReflection: String?
     let reflectionRecordedAt: Date?
+
+    init(
+        id: UUID,
+        title: String,
+        priceCents: Int64,
+        category: String,
+        trigger: String,
+        createdAt: Date,
+        targetUnlockAt: Date,
+        initialDurationHours: Int,
+        snoozeCount: Int,
+        status: String,
+        resolvedAt: Date?,
+        notes: String,
+        sourceURLString: String?,
+        purchaseReflection: String?,
+        reflectionRecordedAt: Date?
+    ) {
+        self.id = id
+        self.title = title
+        self.priceCents = priceCents
+        self.category = category
+        self.trigger = trigger
+        self.createdAt = createdAt
+        self.targetUnlockAt = targetUnlockAt
+        self.initialDurationHours = initialDurationHours
+        self.snoozeCount = snoozeCount
+        self.status = status
+        self.resolvedAt = resolvedAt
+        self.notes = notes
+        self.sourceURLString = sourceURLString
+        self.purchaseReflection = purchaseReflection
+        self.reflectionRecordedAt = reflectionRecordedAt
+    }
 
     init(item: ImpulseItem) {
         self.id = item.id
@@ -66,10 +114,48 @@ struct ImpulseBackupDocument: Codable, Equatable, Sendable, Transferable {
         return try encoder.encode(self)
     }
 
+    static let maxBackupBytes = 10_000_000
+    static let maxBackupItems = 5_000
+
     static func decode(from data: Data) throws -> ImpulseBackupDocument {
+        guard data.count <= maxBackupBytes else {
+            throw BackupRestoreError.payloadTooLarge(maxBytes: maxBackupBytes)
+        }
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
-        return try decoder.decode(ImpulseBackupDocument.self, from: data)
+        let decoded = try decoder.decode(ImpulseBackupDocument.self, from: data)
+        guard decoded.items.count <= maxBackupItems else {
+            throw BackupRestoreError.tooManyItems(maxItems: maxBackupItems)
+        }
+        return decoded
+    }
+
+    static func sanitizeRecord(_ record: ImpulseItemExportRecord) -> ImpulseItemExportRecord {
+        let trimmedTitle = record.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let safeTitle = trimmedTitle.isEmpty ? "Imported Item" : String(trimmedTitle.prefix(200))
+        let safeCents = min(Int64(100_000_000_00), max(Int64(0), record.priceCents))
+        let safeHours = min(8_760, max(1, record.initialDurationHours))
+        let safeSnoozes = min(1_000, max(0, record.snoozeCount))
+        let safeNotes = String(record.notes.trimmingCharacters(in: .whitespacesAndNewlines).prefix(2_000))
+        let safeURL = SafeURLValidator.sanitizedWebURLString(from: record.sourceURLString)
+
+        return ImpulseItemExportRecord(
+            id: record.id,
+            title: safeTitle,
+            priceCents: safeCents,
+            category: record.category,
+            trigger: record.trigger,
+            createdAt: record.createdAt,
+            targetUnlockAt: record.targetUnlockAt,
+            initialDurationHours: safeHours,
+            snoozeCount: safeSnoozes,
+            status: record.status,
+            resolvedAt: record.resolvedAt,
+            notes: safeNotes,
+            sourceURLString: safeURL,
+            purchaseReflection: record.purchaseReflection,
+            reflectionRecordedAt: record.reflectionRecordedAt
+        )
     }
 
     @MainActor
@@ -89,7 +175,8 @@ struct ImpulseBackupDocument: Codable, Equatable, Sendable, Transferable {
         var inserted = 0
         var updated = 0
 
-        for record in document.items {
+        for rawRecord in document.items {
+            let record = sanitizeRecord(rawRecord)
             if let match = existingByID[record.id] {
                 match.apply(exportRecord: record)
                 updated += 1

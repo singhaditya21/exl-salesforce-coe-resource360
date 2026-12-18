@@ -50,9 +50,7 @@ struct ItemDetailSheet: View {
                             )
                         }
 
-                        if let urlString = item.sourceURLString,
-                           let url = URL(string: urlString),
-                           url.scheme != nil {
+                        if let url = SafeURLValidator.validatedWebURL(from: item.sourceURLString) {
                             Link(destination: url) {
                                 HStack {
                                     Label("Open Saved Product Page", systemImage: "safari.fill")

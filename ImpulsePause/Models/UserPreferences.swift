@@ -153,7 +153,8 @@ struct PausePreferences: Codable, Equatable, Sendable {
 
     func workHours(for price: Decimal) -> Double {
         let amount = NSDecimalNumber(decimal: price).doubleValue
-        let safeRate = max(1.0, hourlyRate)
+        guard amount.isFinite, amount > 0 else { return 0.0 }
+        let safeRate = (hourlyRate.isFinite && hourlyRate >= 1.0) ? hourlyRate : 1.0
         return max(0.0, amount / safeRate)
     }
 
@@ -171,11 +172,13 @@ struct PausePreferences: Codable, Equatable, Sendable {
 
     /// Compounded future value: P * (1 + r)^n
     func compoundedFutureValue(for amount: Decimal) -> Decimal {
-        let principal = max(0.0, NSDecimalNumber(decimal: amount).doubleValue)
-        guard principal > 0 else { return 0 }
-        let rate = max(0.0, annualReturnRatePercent) / 100.0
-        let years = Double(max(1, compoundingYears))
+        let principal = NSDecimalNumber(decimal: amount).doubleValue
+        guard principal.isFinite, principal > 0 else { return 0 }
+        let clampedRatePct = annualReturnRatePercent.isFinite ? min(50.0, max(0.0, annualReturnRatePercent)) : 0.0
+        let rate = clampedRatePct / 100.0
+        let years = Double(min(50, max(1, compoundingYears)))
         let future = principal * pow(1.0 + rate, years)
+        guard future.isFinite else { return amount }
         return Decimal(future.rounded())
     }
 

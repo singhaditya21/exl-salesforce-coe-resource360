@@ -13,6 +13,7 @@ struct AppLockGateView<Content: View>: View {
         ZStack {
             if !isLockEnabled || isUnlocked {
                 content()
+                    .blur(radius: (isLockEnabled && scenePhase != .active) ? 20 : 0)
             } else {
                 lockedOverlay
             }
